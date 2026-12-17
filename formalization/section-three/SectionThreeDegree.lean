@@ -1,20 +1,20 @@
 import SeedDiagonal
-import Mathlib.RingTheory.Ideal.Quotient.Basic
-import Mathlib.RingTheory.Ideal.Maximal
-import Mathlib.Order.Filter.Ultrafilter.Basic
+import Mathlib.RingTheory.Localization.Integer
+import Mathlib.Data.ZMod.Basic
 
-/-! A field-uniform degree bound for finite polynomial formulas.
-If the required degrees diverged along fields K n, a maximal quotient
-of their product killing every finitely supported sequence would give a
-counterexample. Finite systems of equalities descend to arbitrarily late
-components. -/
+/-! Uniform degree for the one-variable border formula. Interpolation
+uses powers of the parameter in BorderVandermonde. Clear the scalar
+denominators of the resulting rational formula once. Its degree works
+in every characteristic except for the finitely many prime divisors
+of this denominator. Each exception needs only its prime-field formula. -/
 set_option autoImplicit false
-set_option maxHeartbeats 900000
+set_option maxHeartbeats 850000
 set_option maxRecDepth 5000
 noncomputable section
 namespace ThinMatmul.Border
-open Filter Polynomial
-universe u
+open Polynomial
+open scoped nonZeroDivisors
+universe u v
 
 def SeedTerms (F : Type u) [Field F] (b k r D : ℕ) :=
   ∃ (x : (Fin b × Fin b) → Fin r → F[X]) (y z : (Fin b × Fin k) → Fin r → F[X]) (h : ℕ),
@@ -23,114 +23,171 @@ def SeedTerms (F : Type u) [Field F] (b k r D : ℕ) :=
     ∀ i j l, Lead h (∑ t, x i t * y j t * z l t)
       (if i.1 = l.1 ∧ i.2 = j.1 ∧ j.2 = l.2 then 1 else 0)
 
-private abbrev along : Ultrafilter ℕ := Ultrafilter.of atTop
+variable {b k r D H : ℕ} {F : Type u} [Field F] {E : Type v} [Field E]
 
-variable (K : ℕ → Type u) [∀ n, Field (K n)]
+theorem SeedTerms.changeField (s : SeedTerms F b k r D) (f : F →+* E) (le : D ≤ H) :
+    SeedTerms E b k r H := by
+  obtain ⟨x,y,z,h,hd,hx,hy,hz,lead⟩ := s
+  refine ⟨fun i t => (x i t).map f,fun i t => (y i t).map f,fun i t => (z i t).map f,
+    h,hd.trans le,fun i t => natDegree_map_le.trans ((hx i t).trans le),
+    fun i t => natDegree_map_le.trans ((hy i t).trans le),
+    fun i t => natDegree_map_le.trans ((hz i t).trans le),?_⟩
+  intro i j l
+  obtain ⟨tail,e⟩ := lead i j l
+  refine ⟨tail.map f,?_⟩
+  simpa only [Polynomial.map_sum,Polynomial.map_mul,Polynomial.map_add,Polynomial.map_pow,
+    Polynomial.map_X,Polynomial.map_C,apply_ite f,map_zero,map_one] using
+    congrArg (Polynomial.map f) e
 
-private def vanish : Ideal (∀ n, K n) where
-  carrier := {f | ∀ᶠ n in (along : Filter ℕ), f n = 0}
-  add_mem' := by
-    intro x y hx hy
-    change ∀ᶠ n in (along : Filter ℕ), x n + y n = 0
-    filter_upwards [show ∀ᶠ n in (along : Filter ℕ), x n = 0 from hx,
-      show ∀ᶠ n in (along : Filter ℕ), y n = 0 from hy] with n a b
-    rw [a,b,add_zero]
-  zero_mem' := Eventually.of_forall fun _ => rfl
-  smul_mem' := by
-    intro a x hx
-    change ∀ᶠ n in (along : Filter ℕ), a n * x n = 0
-    filter_upwards [show ∀ᶠ n in (along : Filter ℕ), x n = 0 from hx] with n e
-    rw [e,mul_zero]
+private theorem finite_degree (rank : Ranked r (multiplication F b b k)) :
+    ∃ D, SeedTerms F b k r D := by
+  obtain ⟨x,y,z,h,lead⟩ := Ranked.iff.mp rank
+  obtain ⟨a,ha⟩ := Finite.exists_le fun s : (Fin b × Fin b) × Fin r => (x s.1 s.2).natDegree
+  obtain ⟨c,hc⟩ := Finite.exists_le fun s : (Fin b × Fin k) × Fin r => (y s.1 s.2).natDegree
+  obtain ⟨e,he⟩ := Finite.exists_le fun s : (Fin b × Fin k) × Fin r => (z s.1 s.2).natDegree
+  exact ⟨h+a+c+e,x,y,z,h,by omega,fun i t => (ha (i,t)).trans (by omega),
+    fun i t => (hc (i,t)).trans (by omega),fun i t => (he (i,t)).trans (by omega),lead⟩
 
-private theorem maximal : (vanish K).IsMaximal := by
-  refine Ideal.isMaximal_iff.mpr ⟨?_,?_⟩
-  · intro h
-    obtain ⟨n,e⟩ := (show ∀ᶠ n in (along : Filter ℕ), (1:K n) = 0 from h).exists
-    exact one_ne_zero e
-  intro J x le bad mem
-  have ne : ∀ᶠ n in (along : Filter ℕ), x n ≠ 0 := Ultrafilter.eventually_not.mpr bad
-  let y : ∀ n, K n := fun n => (x n)⁻¹
-  have h : 1-y*x ∈ vanish K := by
-    change ∀ᶠ n in (along : Filter ℕ), (1:K n) - (x n)⁻¹ * x n = 0
-    filter_upwards [ne] with n e
-    rw [inv_mul_cancel₀ e,sub_self]
-  simpa only [sub_add_cancel] using J.add_mem (le h) (J.mul_mem_left y mem)
+/-- The denominator of a finite family only has to clear the
+coefficients on its supports. No exponent increases. -/
+private theorem clear_leg {I : Type} [Finite I] (x : I → Fin r → ℚ[X]) :
+    ∃ (a : ℤ) (X₀ : I → Fin r → ℤ[X]), a ≠ 0 ∧ ∀ i t,
+      (X₀ i t).map (algebraMap ℤ ℚ) = C (a:ℚ) * x i t := by
+  let J := Σ i : I, Σ t : Fin r, ↥(x i t).support
+  obtain ⟨a,all⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors ℤ)
+    (fun u : J => (x u.1 u.2.1).coeff u.2.2.val)
+  have coeff (u : J) : ∃ z : ℤ, (algebraMap ℤ ℚ) z =
+      (a.val:ℚ) * (x u.1 u.2.1).coeff u.2.2.val := by
+    obtain ⟨z,hz⟩ := all u
+    rw [Algebra.smul_def] at hz
+    exact ⟨z,hz⟩
+  choose v hv using coeff
+  refine ⟨a.val,fun i t => ∑ u : ↥(x i t).support, C (v ⟨i,t,u⟩) * X^u.val,
+    nonZeroDivisors.ne_zero a.property,?_⟩
+  intro i t
+  rw [Polynomial.map_sum]
+  conv => rhs; arg 2; rw [(x i t).as_sum_support_C_mul_X_pow, ← Finset.sum_coe_sort]
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun u _ => by
+    rw [Polynomial.map_mul,Polynomial.map_C,hv,map_mul,Polynomial.map_pow,Polynomial.map_X,mul_assoc]
 
-private theorem descend {P Q : (∀ n, K n)[X]}
-    (h : P.map (Ideal.Quotient.mk (vanish K)) = Q.map (Ideal.Quotient.mk (vanish K))) :
-    ∀ᶠ n in (along : Filter ℕ), P.map (Pi.evalRingHom K n) = Q.map (Pi.evalRingHom K n) := by
-  have eq (i : ℕ) : ∀ᶠ n in (along : Filter ℕ), P.coeff i n = Q.coeff i n := by
-    have e := congrArg (fun p => Polynomial.coeff p i) h
-    rw [coeff_map,coeff_map] at e
-    have u : ∀ᶠ n in (along : Filter ℕ), P.coeff i n - Q.coeff i n = 0 :=
-      Ideal.Quotient.eq.mp e
-    exact u.mono fun _ s => sub_eq_zero.mp s
-  have all := (eventually_all_finset (P.support ∪ Q.support)
-    (p := fun i n => P.coeff i n = Q.coeff i n)).mpr (fun i _ => eq i)
-  filter_upwards [all] with n e
-  apply Polynomial.ext
-  intro i
-  rw [coeff_map,coeff_map]
-  by_cases m : i ∈ P.support ∪ Q.support
-  · exact e i m
-  · rw [notMem_support_iff.mp (mt (Finset.mem_union_left _) m),
-      notMem_support_iff.mp (mt (Finset.mem_union_right _) m)]
+private theorem shrink {a : ℤ} {P : ℤ[X]} {x : ℚ[X]}
+    (h : P.map (algebraMap ℤ ℚ) = C (a:ℚ) * x) :
+    P.natDegree ≤ x.natDegree := by
+  rw [← natDegree_map_eq_of_injective (IsFractionRing.injective ℤ ℚ) P,h]
+  exact natDegree_C_mul_le _ _
 
-private theorem late_bound {I J : Type} [Finite I] [Finite J]
-    (P : I → J → (∀ n, K n)[X]) :
-    ∀ᶠ n in (along : Filter ℕ), ∀ i j, ((P i j).map (Pi.evalRingHom K n)).natDegree ≤ n := by
-  apply eventually_all.mpr
-  intro i
-  apply eventually_all.mpr
-  intro j
-  exact ((eventually_ge_atTop (P i j).natDegree).filter_mono
-    (Ultrafilter.of_le atTop)).mono (fun _ h => natDegree_map_le.trans h)
+/-- The coefficient identity through h is integral. Reduction can
+only destroy the desired leading coefficient at a divisor of a. -/
+private theorem reduce_lead {h : ℕ} (P : ℤ[X]) (a : ℤ) (ha : (a:F) ≠ 0)
+    (u : Prop) [Decidable u]
+    (lead : Lead h (P.map (algebraMap ℤ ℚ)) (if u then (a:ℚ) else 0)) :
+    Lead h (C (a:F)⁻¹ * P.map (algebraMap ℤ F)) (if u then 1 else 0) := by
+  let target : F := if u then 1 else 0
+  have dv : X^(h+1) ∣ (C (a:F)⁻¹ * P.map (algebraMap ℤ F) - X^h*C target) := by
+    apply X_pow_dvd_iff.mpr
+    intro j hj
+    have val : P.coeff j = if j = h then (if u then a else 0) else 0 := by
+      apply IsFractionRing.injective ℤ ℚ
+      rw [← coeff_map,lead.coeff j (by omega)]
+      simp only [apply_ite (algebraMap ℤ ℚ),map_zero]
+      rfl
+    rw [coeff_sub,coeff_C_mul,coeff_map,val,coeff_X_pow_mul']
+    by_cases eq : j = h
+    · subst j
+      by_cases hu : u <;> simp [target,hu,ha]
+    · simp [eq,show ¬h ≤ j by omega]
+  obtain ⟨T,e⟩ := dv
+  exact ⟨T,by rw [← e]; unfold target; ring⟩
 
-theorem uniform_seed_degree {b k r : ℕ}
+theorem SeedTerms.specialize (s : SeedTerms ℚ b k r D) :
+    ∃ a : ℤ, a ≠ 0 ∧ ∀ (F : Type u) [Field F], (a:F) ≠ 0 → SeedTerms F b k r D := by
+  obtain ⟨x,y,z,h,hd,hx,hy,hz,lead⟩ := s
+  obtain ⟨a,P,ap,px⟩ := clear_leg x
+  obtain ⟨c,Q,cp,qy⟩ := clear_leg y
+  obtain ⟨e,U,ep,uz⟩ := clear_leg z
+  let n := a*c*e
+  refine ⟨n,mul_ne_zero (mul_ne_zero ap cp) ep,?_⟩
+  intro F _ hn
+  let f := algebraMap ℤ F
+  refine ⟨fun i t => C (n:F)⁻¹ * (P i t).map f,fun i t => (Q i t).map f,
+    fun i t => (U i t).map f,h,hd,?_,?_,?_,?_⟩
+  · exact fun i t => (natDegree_C_mul_le ..).trans
+      (natDegree_map_le.trans ((shrink (px i t)).trans (hx i t)))
+  · exact fun i t => natDegree_map_le.trans ((shrink (qy i t)).trans (hy i t))
+  · exact fun i t => natDegree_map_le.trans ((shrink (uz i t)).trans (hz i t))
+  intro i j l
+  let V := ∑ t, P i t * Q j t * U l t
+  have factor : V.map (algebraMap ℤ ℚ) = C (n:ℚ) * (∑ t, x i t * y j t * z l t) := by
+    unfold V n
+    rw [Polynomial.map_sum,Finset.mul_sum]
+    exact Finset.sum_congr rfl fun t _ => by
+      simp only [Polynomial.map_mul,px,qy,uz,Int.cast_mul,map_mul]
+      ring
+  have target : Lead h (V.map (algebraMap ℤ ℚ))
+      (if i.1 = l.1 ∧ i.2 = j.1 ∧ j.2 = l.2 then (n:ℚ) else 0) := by
+    rw [factor]
+    simpa only [zero_add,mul_ite,mul_one,mul_zero] using (Lead.exact (n:ℚ)).mul (lead i j l)
+  have answer := reduce_lead V n hn _ target
+  have identity : (∑ t, C (n:F)⁻¹ * (P i t).map f * (Q j t).map f * (U l t).map f) =
+      C (n:F)⁻¹ * V.map f := by
+    simp only [V,Polynomial.map_sum,Polynomial.map_mul,Finset.mul_sum,mul_assoc]
+  rw [identity]
+  exact answer
+
+/-- The seed hypothesis at universe u also supplies polynomial formulas
+over the rational and finite prime fields. -/
+private theorem prime_terms
+    (rank : ∀ (F : Type u) [Field F], Ranked r (multiplication F b b k))
+    (K : Type) [Field K] : ∃ D, SeedTerms K b k r D := by
+  have lift : IsField (ULift.{u} K) := by
+    refine ⟨⟨0,1,zero_ne_one⟩,mul_comm,?_⟩
+    intro x hx
+    have nz : x.down ≠ 0 := fun h => hx (ULift.ext h)
+    exact ⟨ULift.up x.down⁻¹, ULift.ext (mul_inv_cancel₀ nz)⟩
+  let : Field (ULift.{u} K) := lift.toField
+  obtain ⟨H,forms⟩ := finite_degree (rank (ULift.{u} K))
+  exact ⟨H,forms.changeField ULift.ringEquiv.toRingHom le_rfl⟩
+
+private theorem exceptional
+    (rank : ∀ (F : Type u) [Field F], Ranked r (multiplication F b b k))
+    (p : ℕ) (hp : Nat.Prime p) :
+    ∃ H, ∀ (F : Type u) [Field F] [CharP F p], SeedTerms F b k r H := by
+  let : NeZero p := ⟨hp.ne_zero⟩
+  let : Fact (1 < p) := ⟨hp.one_lt⟩
+  have field : IsField (ZMod p) := by
+    refine ⟨⟨0,1,zero_ne_one⟩,mul_comm,?_⟩
+    intro x hx
+    obtain ⟨a,rfl⟩ := ZMod.natCast_zmod_surjective x
+    have cop : a.Coprime p := (hp.coprime_iff_not_dvd.mpr
+      (mt (CharP.cast_eq_zero_iff (ZMod p) p a).mpr hx)).symm
+    exact ⟨(a : ZMod p)⁻¹,ZMod.coe_mul_inv_eq_one a cop⟩
+  let : Field (ZMod p) := field.toField
+  obtain ⟨H,terms⟩ := prime_terms rank (ZMod p)
+  exact ⟨H,fun F _ _ => terms.changeField (ZMod.castHom (dvd_refl p) F) le_rfl⟩
+
+/-- Take the maximum degree of one rational formula and one formula
+for each prime divisor of its common denominator. -/
+theorem uniform_seed_degree
     (rank : ∀ (F : Type u) [Field F], Ranked r (multiplication F b b k)) :
     ∃ D : ℕ, ∀ (F : Type u) [Field F], SeedTerms F b k r D := by
-  classical
-  by_contra! bad
-  choose F field no using bad
-  let : ∀ n, Field (F n) := field
-  let J := vanish F
-  let : J.IsMaximal := maximal F
-  let : Field ((∀ n, F n) ⧸ J) := Ideal.Quotient.field J
-  let π := Ideal.Quotient.mk J
-  have lift := Polynomial.map_surjective π Ideal.Quotient.mk_surjective
-  have forms := Ranked.iff.mp (rank ((∀ n, F n) ⧸ J))
-  simp only [multiplication,Straight.Grid] at forms
-  obtain ⟨x,y,z,h,lead⟩ := forms
-  choose P px using fun i t => lift (x i t)
-  choose Q qy using fun i t => lift (y i t)
-  choose U uz using fun i t => lift (z i t)
-  let e := Pi.evalRingHom F
-  have step (i : Fin b × Fin b) (j l : Fin b × Fin k) :
-      ∀ᶠ n in (along : Filter ℕ), Lead h
-        (∑ t, (P i t).map (e n) * (Q j t).map (e n) * (U l t).map (e n))
-        (if i.1 = l.1 ∧ i.2 = j.1 ∧ j.2 = l.2 then 1 else 0) := by
-    obtain ⟨tail,ok⟩ := lead i j l
-    obtain ⟨V,hv⟩ := lift tail
-    let val : ∀ n, F n := if i.1 = l.1 ∧ i.2 = j.1 ∧ j.2 = l.2 then 1 else 0
-    have eq : Polynomial.map π (∑ t, P i t * Q j t * U l t) =
-        Polynomial.map π (X^h * C val + X^(h+1)*V) := by
-      simp only [Polynomial.map_sum,Polynomial.map_mul,px,qy,uz,Polynomial.map_add,
-        Polynomial.map_pow,Polynomial.map_X,Polynomial.map_C,hv]
-      rw [ok]
-      simp [val,apply_ite π]
-    filter_upwards [descend F eq] with n hn
-    refine ⟨V.map (e n),?_⟩
-    simpa only [Polynomial.map_sum,Polynomial.map_mul,Polynomial.map_add,
-      Polynomial.map_pow,Polynomial.map_X,Polynomial.map_C,val,apply_ite (e n),
-      map_one,map_zero,e] using hn
-  have all := eventually_all.mpr fun i =>
-    eventually_all.mpr fun j => eventually_all.mpr fun l => step i j l
-  have long : ∀ᶠ n in (along : Filter ℕ), h ≤ n :=
-    (eventually_ge_atTop h).filter_mono (Ultrafilter.of_le atTop)
-  obtain ⟨n,rows,hlen,hx,hy,hz⟩ := (all.and (long.and
-    ((late_bound F P).and ((late_bound F Q).and (late_bound F U))))).exists
-  exact no n ⟨fun i t => (P i t).map (e n),fun i t => (Q i t).map (e n),
-    fun i t => (U i t).map (e n),h,hlen,hx,hy,hz,rows⟩
+  obtain ⟨D,forms⟩ := prime_terms rank ℚ
+  obtain ⟨a,ha,good⟩ := forms.specialize.{u}
+  let Bad := {p : Fin (a.natAbs+1) // p.val.Prime ∧ p.val ∣ a.natAbs}
+  choose H valid using fun p : Bad => exceptional rank p.val.val p.property.1
+  obtain ⟨M,limit⟩ := Finite.exists_le H
+  refine ⟨max D M,?_⟩
+  intro F _
+  by_cases h : (a:F) = 0
+  · obtain ⟨p,hp⟩ := CharP.exists F
+    have div : p ∣ a.natAbs := by
+      have divz := (CharP.intCast_eq_zero_iff F p a).mp h
+      simpa only [Int.natAbs_natCast] using Int.natAbs_dvd_natAbs.mpr divz
+    have prime : p.Prime := (CharP.char_is_prime_or_zero F p).resolve_right
+      fun e => (Int.natAbs_ne_zero.mpr ha) (zero_dvd_iff.mp (e ▸ div))
+    let i : Bad := ⟨⟨p,Nat.lt_succ_of_le (Nat.le_of_dvd (Int.natAbs_pos.mpr ha) div)⟩,prime,div⟩
+    exact (valid i F).changeField (RingHom.id F) ((limit i).trans (le_max_right ..))
+  · exact (good F h).changeField (RingHom.id F) (le_max_left ..)
 
 end ThinMatmul.Border
 end

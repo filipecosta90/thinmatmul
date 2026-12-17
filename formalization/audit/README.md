@@ -6,6 +6,14 @@ fresh copies of the local sources and runs [Core.lean](Core.lean) and
 axiom dependencies. The two project audits also check declarations
 that have no separate print command here.
 
+The [index](claims.tsv) records the statements in the two base projects.
+For the proofs following Section 3 and Appendix C, run
+[`./section-three/verify.sh`](../section-three/verify.sh) from the project
+directory. Its [audit](../section-three/SectionThree.lean) checks the proof
+dependencies of Theorems 1.1, 1.3 and 1.4, including the one-root seed,
+repeated halving and the Poisson count match. The [guide](../section-three/README.md)
+gives the corresponding Lean names.
+
 ## Checking the paper’s claim
 
 In [Theorem11.lean](../lean-real/Theorem11.lean), read
@@ -79,8 +87,8 @@ search, the integer decoder and the tape costs.
 
 ## Checking border rank
 
-For [Theorem 1.3](../lean-real/GrowResult.lean), compare
-`Border.Grow.border_threshold` with `border_square` and the
+For [Theorem 1.3](../section-three/SectionThreeThreshold.lean), compare
+`Border.Grow.narrow_border_threshold` with `narrow_border_square` and the
 [rounded-down specialization](../lean-real/Paper.lean). The first
 quantifies over compact aspect intervals before choosing the constant.
 All three use $\log_2^3(2+x)/\sqrt{x}$ for $x=\log_2 N$.
@@ -91,9 +99,9 @@ Read [Root.Pass](../lean-real/TossRoot.lean) before checking
 The deviations, corrected gain and every prefix bound must hold on
 the same event. [Root.exact_reward](../lean-real/TossRootExact.lean)
 fixes targets after the reward function is specified.
-[Grow.induct](../lean-real/GrowInduct.lean) applies this bound at each step
+[Steer.induct_large](../section-three/SectionThreeSteerInduct.lean) applies this bound after the first root
 with the remaining probability of success as reward. Check the order of choices in
-[Grow.supply](../lean-real/GrowBase.lean) and [Grow.Window](../lean-real/GrowTopDef.lean).
+[Half.supply](../section-three/SectionThreeThreshold.lean) and [Grow.Window](../lean-real/GrowTopDef.lean).
 The root lengths are uniform across the width tests. The targets can
 depend on the entering shape and the requested width.
 [GrowBelow](../lean-real/GrowBelow.lean) applies the
@@ -102,9 +110,10 @@ bounds. [Grow.extra_width](../lean-real/GrowResult.lean) uses the
 [occupation estimate](../lean-real/OcMulti.lean) and
 [row count](../lean-real/GrowTop.lean) to pay the leading 2 just once.
 
-The proof of [Theorem 1.4](../lean-real/BorderComplete.lean)
-uses the finite joint event for the three gains and the interval
-restrictions. See the [proof map](../lean/PROOF-MAP.md#border-rank-and-the-separate-transition-note)
+For [Theorem 1.4](../section-three/SectionThreePoissonFinal.lean),
+the audit requires [exchangeability](../section-three/SectionThreeExchange.lean),
+the [count match](../section-three/SectionThreePoissonMatch.lean) and
+the [step comparison](../section-three/SectionThreeCoupling.lean). See the [proof map](../lean/PROOF-MAP.md#border-rank-and-the-separate-transition-note)
 for both schedules and the scope of the estimates.
 
 ## Reading the checks

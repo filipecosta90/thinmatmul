@@ -55,7 +55,11 @@ Run `./section-three/verify.sh` from the formalization directory to check it.
 | Lemma 3.1 | [Border.uniform_border_seed_limit](../section-three/SectionThreeUniform.lean) uses [one root](../section-three/SectionThreeSeed.lean) and a [field-independent degree bound](../section-three/SectionThreeDegree.lean). |
 | Lemma 3.2 | [SectionThree.polynomial_lists](../section-three/SectionThreeCircuit.lean) combines the [expansion](../section-three/SectionThreeSupport.lean), [shared scans](../section-three/SectionThreeCompleteScan.lean) and [two vector networks](../section-three/SectionThreeNetwork.lean). |
 | Theorem 1.1 | [SectionThree.polynomial_fixed](../section-three/SectionThreeCircuit.lean) groups the resulting short list into panels. Both bounds hold for the same program. |
-| Theorem 1.3 | [Border.Grow.narrow_border_threshold and narrow_border_square](../section-three/SectionThreeThreshold.lean) start the many-root proof with the panel lemma. |
+| Theorem 1.3 | [Border.Grow.narrow_border_threshold and narrow_border_square](../section-three/SectionThreeThreshold.lean) use [repeated halving](../section-three/SectionThreeHalfHalving.lean) from the first root. |
+| Theorem 1.4 | [Border.Refresh.Poisson.all_shapes and square_bound](../section-three/SectionThreePoissonFinal.lean) use [matching counts](../section-three/SectionThreePoissonMatch.lean) in Lemma C.3. |
+
+The [guide to these proofs](../section-three/README.md) lists the
+finite parameter choices and where they differ from the paper.
 
 The original [Border.border_seed](../lean-real/SeedAlmost.lean) derives
 a seed from an independent arithmetic proof. The polynomial proof
@@ -135,7 +139,7 @@ For Lemma C.1, [Border.Series.interval](../lean-real/BorderSchedule.lean)
 handles the integer intervals and [Border.March.pass](../lean-real/BorderPass.lean)
 iterates the restrictions.
 
-**Theorem 1.3.** [Grow.border_threshold](../lean-real/GrowResult.lean)
+**Theorem 1.3.** [Grow.narrow_border_threshold](../section-three/SectionThreeThreshold.lean)
 bounds the border rank by $(2+C\log_2^3(2+y)/\sqrt{y})N^2$, where
 $y=\log_2 N$ and $N\ge 2$. The paper calls this logarithm $x$.
 Choose a closed interval inside $(0,2)$ before choosing $C$. The
@@ -144,13 +148,16 @@ and $p_2=2-p_1$, rounding all three dimensions up.
 [Grow.error_tendsto](../lean-real/GrowSharpCost.lean) proves that the
 extra coefficient vanishes. The shift by two in the logarithm handles
 bounded $y$ and gives the paper's $O(y^{-1/2}\log^3 y)$.
-[Grow.border_square](../lean-real/GrowResult.lean) covers integer $N$
+[Grow.narrow_border_square](../section-three/SectionThreeThreshold.lean) covers integer $N$
 and every width through $\lceil\sqrt N\rceil$. This includes either
 rounding of $N^\beta$ for $0\le\beta\le 1/2$.
 [Grow.border_floor_bound](../lean-real/Paper.lean) states the floor
 version explicitly.
 
-**One schedule for a range of widths.** Lean uses $x$ to control
+**One schedule for a range of widths.** The [threshold proof](../section-three/SectionThreeThreshold.lean)
+uses the case $x=y$ of the following bound. The [base library](../lean-real/GrowResult.lean)
+also proves it for a range of $y$ with a different schedule.
+Lean uses $x$ to control
 precision and puts $\ell=\lceil\log_2(2+x)\rceil$. Ordinarily $x=y$.
 Fix $0<\delta\le1/4$. [Grow.supply](../lean-real/GrowBase.lean)
 chooses a constant $H\ge1$. For every sufficiently large $x$ and
@@ -174,6 +181,8 @@ $$
 suffice for at most $(q+64b)N^2$ terms. Here $q$ controls the leading
 coefficient. The manuscript uses the letter $q$ for its group count.
 
+For the threshold, the proof of the bound at $x=y$ proceeds as follows.
+
 1. **One root, Lemma C.2.** A root starts with output $X$. In
    [Root.Pass](../lean-real/TossRoot.lean) let $T$ be this root's time
    off $X$ and $e=G_Z-\sigma n$. The joint event includes $G_Y+G_Z=n$,
@@ -188,32 +197,33 @@ coefficient. The manuscript uses the letter $q$ for its group count.
    fixes the targets after a reward $f$ with values in $[0,1]$ is
    specified. The expectation of $f(T)$ times the pass indicator is
    at least the unrestricted expectation minus $x^{-5}$.
-   [Grow.induct](../lean-real/GrowInduct.lean) applies this bound
-   with the probability of success on the remaining roots as the reward.
+   [Steer.induct_large](../section-three/SectionThreeSteerInduct.lean)
+   uses this reward for all roots after the first.
 
-2. **Lengths and proportions.** Lean takes an
-   [initial panel](../lean-real/GrowScheduleSeed.lean) with log sides
-   $2(1-\rho)d$ and $2\rho d$ before rounding, where $d=\lceil D\ell^3\rceil$.
-   This panel comes from the independent arithmetic construction. The
-   manuscript starts with a square panel and halves the remaining budget
-   from the outset. In [Grow.plan](../lean-real/GrowSchedulePlan.lean)
-   the budget starts at $w=\lfloor 2y-2d\rfloor$. After $s$ intervals
-   the next length is $n=\min(d+s,\lfloor w/2\rfloor)$. Stop at $w<d$.
-   [Grow.schedule](../lean-real/GrowSchedule.lean) gives at most
-   $10\ell$ roots, one of length at least $y/16$.
-   [Grow.parts](../lean-real/GrowSetupSize.lean) budgets $O(\ell)$
-   groups per root. For second side $V$, set $z=\log_2 V-\rho(2d+s)$.
-   The [target rule](../lean-real/FlexAPI.lean) uses $\sigma=\rho$
-   if $3n<w$ and $\sigma=\rho-z/n$ otherwise.
-   [Grow.advance](../lean-real/GrowAdvance.lean) propagates the side
-   and width bounds through the rounded transitions.
+2. **Lengths and proportions.** [Half.supply](../section-three/SectionThreeThreshold.lean)
+   starts with [square panels](../section-three/SectionThreeSteerBounds.lean)
+   of side $2^d$, $d=\lceil D\ell^3\rceil$ and
+   $w=\lfloor 2x-2d\rfloor$. [Half.all_halves](../section-three/SectionThreeHalfHalving.lean)
+   proves that every root takes $n=\lfloor w/2\rfloor$ until $w<d$.
+   The [group rule](../section-three/SectionThreeGroupRule.lean)
+   uses $J=\ell+\lceil\min(s,n)/(D\ell)\rceil$ after $s$ intervals,
+   shortening the final group. [Half.half_pay](../section-three/SectionThreeSteerPay.lean)
+   covers the $O(\ell^2)$ groups on the first root. [Half.later_parts](../section-three/SectionThreeGroupLater.lean)
+   bounds the number on each later root by $O(\ell)$.
+
+   On every root [Flex.choose](../section-three/SectionThreeSteerFlexDef.lean)
+   clips $(2\rho x-\log_2 V+\Delta)/w$ to $[\delta,1-\delta]$.
+   [Steer.shift](../section-three/SectionThreeSteerState.lean) adds the
+   logarithmic grid shifts to $\Delta$. [Flex.steer_balance](../section-three/SectionThreeSteerFlex.lean)
+   proves contraction of the imbalance under this update.
+   [Steer.step](../section-three/SectionThreeSteerStep.lean) propagates
+   the side and width estimates with rounding.
 
 3. **From probability to a formula.** [Occupancy.multi](../lean-real/OcMultiStart.lean)
    restarts the output at $X$ on each root. [Grow.Earn](../lean-real/GrowYield.lean)
-   measures the fraction of the entering area recovered in full rows.
-   [Grow.pay](../lean-real/GrowPay.lean) charges lost mass and rounding.
-   For $m$ roots [Grow.supply_of_induct](../lean-real/GrowForest.lean)
-   bounds the total deduction by $(4m+2)/x\le42\ell/x$.
+   measures the fraction of entering area recovered in full rows.
+   [Steer.suffix](../section-three/SectionThreeSteerSuffix.lean) passes the
+   first root to the induction. The proof charges $(4m+2)/x$ for $m$ roots.
    [Grow.forest_at](../lean-real/GrowTop.lean) rounds up the number of
    copies, shares the second input and crops the rows.
 
@@ -254,23 +264,31 @@ and over the indicated aspect interval.
   Theorem 1.3. [Grow.of_sharp](../lean-real/GrowSharp.lean) handles
   bounded $N$ by direct multiplication.
 
-The first two statements concern term counts. The [formal statement of
-Lemma 3.1](../lean-real/SeedAlmost.lean) obtains a common width and term
-count over fields, with degree zero, from the independent arithmetic proof.
+The first two statements concern term counts. [Lemma 3.1](../section-three/SectionThreeUniform.lean)
+uses the explicit width and term count from [paper_seed](../section-three/SectionThreeSeed.lean).
+[uniform_seed_degree](../section-three/SectionThreeDegree.lean) clears
+rational denominators and treats the finitely many exceptional characteristics
+over their prime fields.
 
-**Theorem 1.4.** In [Lemma C.3](../../main.pdf#page=24)
-the paper matches the counts of Poisson points in three intervals with
-the counts of three labels. [Refresh.border_gains](../lean-real/GroupRefreshGlobal.lean)
-uses a finite count. Start with [Success](../lean-real/RefreshSuccess.lean)
-for the joint event, then follow [by_codes](../lean-real/RefreshTotal.lean)
-and [occupy](../lean-real/GroupRefreshGlobal.lean) for the constant total
-error. [Border.all_shapes](../lean-real/BorderComplete.lean) uses this
-finite law for positive integer dimensions in decreasing order. It also
-gives the square bound. For $\beta\ge 1/2$ and $N\ge4$,
-[Border.columns_ceil](../lean-real/BorderColumnsCeil.lean) and
-[Border.columns_large](../lean-real/BorderColumnsLarge.lean) give
-$N^{1+\beta+1/(4\beta)}2^{O((\log_2\log_2 N)^2)}$ for either rounding of
-the width. [Border.columns_le](../lean-real/BorderColumns.lean) uses a
+**Theorem 1.4.** In [Lemma C.3](../../main.pdf#page=24),
+[split_clock](../section-three/SectionThreePoissonCounts.lean) identifies
+the conditional count laws. [vol_perm](../section-three/SectionThreeExchange.lean)
+proves exchangeability of continuous spacings. [ordered_lower](../section-three/SectionThreeOrdered.lean)
+allocates them by label. [match_mass](../section-three/SectionThreePoissonMatch.lean)
+uses Cauchy–Schwarz and [typical_mass](../section-three/SectionThreeTypical.lean)
+covers $T/2\le m\le 2T$. [sampled](../section-three/SectionThreeCoupling.lean)
+compares the continuous and step clocks, allowing multiple arrivals in
+a step. The [occupation estimate](../section-three/SectionThreeContinuous.lean)
+is $1/(8(2T+1)^2)$ for $T\ge100$ and maximum step length at most $5/(2T)$.
+[Poisson.border_gains](../section-three/SectionThreePoissonFinal.lean)
+proves the joint bound $x^{-20}$. The same file gives the general and
+square rank bounds. The [base library](../lean-real/GroupRefreshGlobal.lean)
+has an independent finite counting proof.
+
+For $\beta\ge 1/2$ and $N\ge4$,
+[Poisson.columns_ceil and columns_large](../section-three/SectionThreePoissonColumns.lean)
+give $N^{1+\beta+1/(4\beta)}2^{O((\log_2\log_2 N)^2)}$ for either rounding of
+the width. [Poisson.columns_le](../section-three/SectionThreePoissonColumns.lean) uses a
 cyclic permutation when the third dimension is largest. Replacing
 $\beta$ by $\beta+1/x$ pays at most one additional bit of log rank
 for the ceiling.

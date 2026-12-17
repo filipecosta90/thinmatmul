@@ -2,16 +2,14 @@
 
 [Paper](../main.pdf) · [Proof map](../main.pdf#page=12) · [Lean theorem guide](lean/PROOF-MAP.md)
 
-Follow [the polynomial proof of Theorem 1.1](section-three/README.md)
-through Lemmas 3.1 and 3.2. The [final theorem](section-three/SectionThreeCircuit.lean)
-gives one circuit with both bounds. The same directory includes the
-[narrow-panel proof of Theorem 1.3](section-three/SectionThreeThreshold.lean).
+Start with the [guide to Section 3 and Appendix C](section-three/README.md).
 
-For the other proofs, start with [Theorem 1.1](lean-real/Theorem11.lean) or browse the
-[public statements](lean-real/Paper.lean). The [theorem guide](lean/PROOF-MAP.md)
-explains which constructions Lean uses, including places where its proof
-differs from the paper. The [index](audit/claims.tsv) lists each LaTeX
-label, the Lean declaration under `ThinMatmul`, and its scope.
+* [Theorem 1.1](section-three/SectionThreeCircuit.lean) uses the polynomial short list from Lemmas 3.1 and 3.2.
+* [Theorem 1.3](section-three/SectionThreeThreshold.lean) halves the remaining budget and clips the target proportion using the accumulated grid shift.
+* [Theorem 1.4](section-three/SectionThreePoissonFinal.lean) uses continuous Poisson spacings and the count match from Lemma C.3.
+
+The [theorem guide](lean/PROOF-MAP.md) links each step to its proof. The [index](audit/claims.tsv) lists
+the base library statements, including independent proofs of these bounds.
 
 The [core project](lean/README.md) uses Lean's standard library.
 The [Mathlib project](lean-real/README.md) imports it and proves the
@@ -28,8 +26,8 @@ Both projects pin Lean 4.35.0-rc2. From this directory, run
 ./section-three/verify.sh
 ```
 
-The [second command](section-three/verify.sh) checks the polynomial
-proof and its dependencies. The [first command](verify.sh) builds fresh copies of both projects and runs
+The [second command](section-three/verify.sh) checks these three
+proofs and their dependencies. The [first command](verify.sh) builds fresh copies of both projects and runs
 the [axiom and dependency checks](audit/README.md). The first run
 downloads the pinned dependencies and Mathlib cache. Set
 `LEAN_NUM_THREADS` to control parallelism.
