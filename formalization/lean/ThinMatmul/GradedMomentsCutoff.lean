@@ -4,7 +4,7 @@ import ThinMatmul.GradedMomentsArray
 # Applying the finite bit estimate
 
 The two-sided tail bound in Appendix D of the finite formula companion uses one slot at a time.
-The short-list cutoff in Appendix H uses t simultaneous slots, with
+The short-list cutoff in Appendix F uses t simultaneous slots, with
 one packet code across the two signs.
 -/
 
@@ -81,7 +81,7 @@ theorem finite_tail (rows : List I) (digits : List (Digit A)) (q : A)
     (OrderedRing.mul_nonneg sq OrderedRing.natCast_nonneg)
     (.array rows digits a lo hi (OrderedRing.mul_le_mul_of_nonneg_left v sq) law)
 
-/-- Both signed tests in Appendix H derived from the finite slot law
+/-- Both signed tests in Appendix F derived from the finite slot law
 and per-array variance, including the direct t=1 case. -/
 theorem cutoff_from_bits [DecidableEq I] [DecidableEq J] (N : Network K J I)
     (pos : 0 < γ) (hγ : γ ≤ R) (cap : ∀ b i, Cutoff.score z γ b i ≤ R) (ht : 0 < t)

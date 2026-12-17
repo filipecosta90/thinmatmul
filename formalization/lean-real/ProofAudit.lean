@@ -206,7 +206,7 @@ run_cmd do
     `PlaceWireReturn, `PlaceWireRoom, `PlaceWireScan, `PlaceWireSize, `PlaceWireStep,
     `PlaceWireTags, `PlaceWireTransport, `PlaceWireTransportLedger, `PlaceWireTransportStart, `PlaceWireTransportWalk,
     `PlaceWireUniform, `PlainCost, `PlainInput, `PlainLimits, `PlainPacketComputed,
-    `PlainPacketRepair, `PlainTransfer, `PowerActual, `PowerCharge, `PowerClock,
+    `PlainPacketRepair, `PlainTransfer, `PointInterpolation, `PowerActual, `PowerCharge, `PowerClock,
     `PowerComb, `PowerConnect, `PowerDebit, `PowerExact, `PowerGuard,
     `PowerHeight, `PowerInstall, `PowerJoined, `PowerLeaves, `PowerPass,
     `PowerPath, `PowerPortBound, `PowerPositive, `PowerPrecise, `PowerProjection,
@@ -303,7 +303,9 @@ run_cmd do
     `RouteTest, `RouteTick, `RouteTracks, `RouteTransport, `RouteTransportCell,
     `RouteTree, `RouteTrim, `RouteTurn, `RouteUnpack, `RouteValues,
     `RouteVectors, `RouteWiden, `RunArea, `RunAreaTotal, `RunLoans,
-    `RunReceipts, `RunTicket, `Scans, `SeedAct, `SeedAlmost,
+    `RunReceipts, `RunTicket,
+    `ScanBill, `ScanCoeff, `ScanGeneral, `ScanLayers, `ScanMass,
+    `ScanPacket, `ScanReadback, `ScanRun, `ScanTensor, `Scans, `SeedAct, `SeedAlmost,
     `SeedArrange, `SeedBody, `SeedBoot, `SeedBuilt, `SeedCarry,
     `SeedChain, `SeedChart, `SeedCoded, `SeedCodes, `SeedCost,
     `SeedCut, `SeedDecision, `SeedDiagonal, `SeedEmit, `SeedEnd,
@@ -514,17 +516,17 @@ run_cmd do
   for nm in #[``ThinMatmul.IntegralAlgebra.cyclic_height, ``ThinMatmul.IntegralAlgebra.prefix_bits,
       ``ThinMatmul.IntegralAlgebra.path_bits, ``ThinMatmul.IntegralAlgebra.scale_fixed] do
     unless prefixProof.contains nm do throwError "Missing from the Fourier prefix proof: {nm}"
-  logInfo "Lemma L.1 uses one family of orders and bounds both cyclic prefixes and integer scaling."
+  logInfo "The Fourier lemma uses one family of orders and bounds both cyclic prefixes and integer scaling."
   let fixedShapes ← visit ``ThinMatmul.Aspect.fixed_shapes
   let allShapes ← visit ``ThinMatmul.Aspect.growing_shapes
   unless fixedShapes.contains ``ThinMatmul.Aspect.AnyShape.fixed do
-    throwError "Theorem J.1 lost its fixed-exponent estimate"
+    throwError "The fixed-shape theorem lost its fixed-exponent estimate"
   for nm in #[``ThinMatmul.Aspect.all_dimensions, ``ThinMatmul.Aspect.Scale.itinerary, ``ThinMatmul.Aspect.Scale.Itinerary.independent,
       ``ThinMatmul.Aspect.Scale.roots, ``ThinMatmul.Aspect.Scale.total_work,
       ``ThinMatmul.Aspect.Family.step, ``ThinMatmul.Straight.simultaneousCode_spec] do
     unless fixedShapes.contains nm && allShapes.contains nm do
       throwError "Missing from the common shape construction at {nm}"
-  logInfo "Theorem J.1 and the companion use the same itinerary and mixed Fourier layers."
+  logInfo "The fixed-shape theorem and the companion use the same itinerary and mixed Fourier layers."
   let packed ← visit ``ThinMatmul.WordRAM.ring_deadline
   for nm in #[``ThinMatmul.WordRAM.generate_ok, ``ThinMatmul.WordRAM.from_root,
       ``ThinMatmul.WordRAM.thin_factors, ``ThinMatmul.BudgetTransfer.three_step_circuit] do
@@ -689,6 +691,22 @@ run_cmd do
   for nm in #[``ThinMatmul.RunLoans.choose_traces, ``ThinMatmul.RunLoans.tilt_area,
       ``ThinMatmul.BudgetTransfer.Packed.lower_core, ``ThinMatmul.LiveCap.live_path] do
     unless packedProof.contains nm do throwError "Missing batch dimensions or area bound at {nm}"
+  let scans ← visit ``ThinMatmul.SharedScan.general
+  for nm in #[``ThinMatmul.SharedScan.mass_count, ``ThinMatmul.SharedScan.partial_step,
+      ``ThinMatmul.SharedScan.weighted_geo, ``ThinMatmul.SharedScan.start_cost_keys,
+      ``ThinMatmul.SharedScan.enough_starts, ``ThinMatmul.RecursivePacket.real_packets,
+      ``ThinMatmul.SharedScan.encode_coeff, ``ThinMatmul.SharedScan.batch_read,
+      ``ThinMatmul.SharedScan.layer_work, ``ThinMatmul.SharedScan.tensor_degree] do
+    unless scans.contains nm do throwError "Missing shared scan argument {nm}"
+  for (top,step) in #[(``ThinMatmul.SharedScan.shared_layer, ``ThinMatmul.SharedScan.key_input),
+      (``ThinMatmul.SharedScan.scan_degree, ``ThinMatmul.SharedScan.layer_degree),
+      (``ThinMatmul.SharedScan.scan_coeff, ``ThinMatmul.SharedScan.layer_coeff)] do
+    unless (← visit top).contains step do throwError "Missing scan implementation {step}"
+  logInfo "Lemma A.1 checks different factors, general mass ratios and polynomial coefficients."
+  let interpolation ← visit ``ThinMatmul.BudgetTransfer.Packed.distinct_points
+  for nm in #[``ThinMatmul.PackedFourier.Chain.interpolate, ``ThinMatmul.PackedReserve.fixed] do
+    unless interpolation.contains nm do throwError "Missing arbitrary interpolation step: {nm}"
+  logInfo "The packing lemma composes all groups for arbitrary distinct interpolation points."
   let allScales ← visit ``ThinMatmul.Cascade.combining_copies
   for nm in #[``ThinMatmul.BudgetTransfer.three_step_circuit, ``ThinMatmul.Straight.vector,
       ``ThinMatmul.BudgetTransfer.integral_lists] do
@@ -807,6 +825,10 @@ run_cmd do
 #print axioms ThinMatmul.SmoothOrders.common_reservations
 #print axioms ThinMatmul.IntegralCombine.merge
 #print axioms ThinMatmul.MarkedRows.single_and_shared
+#print axioms ThinMatmul.SharedScan.general
+#print axioms ThinMatmul.SharedScan.shared_layer
+#print axioms ThinMatmul.SharedScan.scan_degree
+#print axioms ThinMatmul.SharedScan.scan_coeff
 #print axioms ThinMatmul.WeightedScan.real_scores
 #print axioms ThinMatmul.RecursivePacket.real_packets
 #print axioms ThinMatmul.ReaderPolicy.DyadicBlock.Budget.reader_block
@@ -1523,6 +1545,7 @@ run_cmd do
 #print axioms ThinMatmul.Border.Tail.Chosen.batch
 #print axioms ThinMatmul.Border.Tail.paired_gains
 #print axioms ThinMatmul.RunLoans.packing_batches
+#print axioms ThinMatmul.BudgetTransfer.Packed.distinct_points
 #print axioms ThinMatmul.Cascade.combining_copies
 #print axioms ThinMatmul.Cascade.below_cutoff
 #print axioms ThinMatmul.Cascade.product_cutoff

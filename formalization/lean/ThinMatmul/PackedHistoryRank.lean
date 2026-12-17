@@ -1,7 +1,7 @@
 import Std
 
 /-!
-Lexicographic ranks for the exchange sets of Appendix F. Active roots
+Lexicographic ranks for the exchange sets of Appendix E. Active roots
 are ordered by their current position in the list. At the first
 different position the subset containing that root comes first.
 -/

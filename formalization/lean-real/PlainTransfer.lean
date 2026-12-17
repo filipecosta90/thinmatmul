@@ -70,7 +70,7 @@ def SmallFactors : Prop :=
     ∃ (I x y k : ℕ) (chooseZ : Dyadic.Pair → Bool),
       Shape n d I x y k C ∧ SmallSeeds (traces hn d chooseZ) I x y k C
 
-/-- The portion of H.1 needed for Section 3, including the integer costs.
+/-- The portion of D.3 needed for Section 3, including the integer costs.
 In particular the constant on the first network does not depend on q. -/
 theorem addition_only (supply : SmallFactors) :
     ∃ (A : ℝ) (start : ℕ), 0 ≤ A ∧

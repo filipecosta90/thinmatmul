@@ -1,7 +1,7 @@
 import Mathlib.NumberTheory.Chebyshev
 
 /-!
-# Simultaneous padding for Appendix L
+# Simultaneous padding for Appendix I
 
 Take a divisor of the characteristic-free part of lcm(1,...,B)
 of size close to the longest transform. For each shorter transform

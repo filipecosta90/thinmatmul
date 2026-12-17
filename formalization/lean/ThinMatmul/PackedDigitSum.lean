@@ -1,7 +1,7 @@
 import ThinMatmul.PackedDigitAggregate
 
 /-!
-# Testing packed digits, Lemma F.1
+# Testing packed digits, Lemma E.3
 
 All j proposals share three floors. The test is valid for j ≤ B
 and uses triples of residues modulo 8 B⁴. No upper bound on an

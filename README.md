@@ -39,6 +39,8 @@ a **border rank bound of $(2+o(1))N^2$**. Border rank counts terms in a
 polynomial formula before extracting the coefficient that gives the
 matrix product. That extraction can increase the work, so the border
 rank bound alone does not give a quadratic-time algorithm.
+[Section 4](main.pdf#page=8) explains the factor of two and why the
+quadratic algorithm starts with a slightly narrower product.
 
 ## Results and Lean statements
 
@@ -54,7 +56,7 @@ for $\beta$ in any bounded interval starting at $1/2$.
 
 For each choice of dimensions, [one circuit](formalization/lean-real/GapUniversal.lean)
 works over every ring, including noncommutative rings.
-[Section 4](main.pdf#page=9) also gives a deterministic Word RAM algorithm
+[Section 5](main.pdf#page=9) also gives a deterministic Word RAM algorithm
 over presented finite fields of size $Q \leq N^C$ for fixed $C$.
 For fixed $0 \leq \beta < 1/2$ it takes $O(N^2\log Q/\log N)$ time,
 including preprocessing. This is [optimal](formalization/lean-real/InputOptimal.lean)
@@ -68,7 +70,7 @@ in the repository root. The bibliography is included in the source.
 The [Lean formalization](formalization/README.md) includes two proofs
 of Theorem 1.1. One uses a [two-block split](formalization/lean-real/Theorem11.lean).
 The other uses the [integer construction](formalization/lean-real/LinearConstruction.lean)
-of Appendix H. The [theorem guide](formalization/lean/PROOF-MAP.md)
+of [Appendix F](main.pdf#page=33). The [theorem guide](formalization/lean/PROOF-MAP.md)
 compares these with the polynomial proof in Section 3.
 
 To build both Lean projects and run the [axiom and dependency checks](formalization/audit/README.md),

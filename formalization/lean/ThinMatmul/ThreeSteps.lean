@@ -1,7 +1,7 @@
 import ThinMatmul.OuterSubstitution
 
 /-!
-# Three returns in Appendix I
+# Three returns in Appendix D
 
 R i j w W P witnesses multiplication on sides i,j with at least
 2^w columns and at most W operations and P products. The interface

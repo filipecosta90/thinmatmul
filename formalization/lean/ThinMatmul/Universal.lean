@@ -1,7 +1,7 @@
 import ThinMatmul.Execution
 
 /-!
-# From integer identities to biadditive products (Section 4 and Appendix J)
+# From integer identities to biadditive products (Section 5 and Appendix H)
 
 The circuit syntax contains only zero, reads, addition and subtraction on
 each linear leg. It is therefore enough to check a coordinate product

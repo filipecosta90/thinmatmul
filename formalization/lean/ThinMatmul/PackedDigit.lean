@@ -2,7 +2,7 @@ import ThinMatmul.PackedDigitRounding
 import ThinMatmul.PackedDigitCopies
 
 /-!
-Lemma F.1, including the modular test and the exact number of surviving
+Lemma E.3, including the modular test and the exact number of surviving
 terms. The base may be any integer ≥ 2. No power-of-two assumption
 is needed. The length bound is independent of the packed suffix lengths.
 -/
@@ -75,7 +75,7 @@ theorem accepted_iff (hb : 2 ≤ B) (l : List Digit) (hj : 6*(l.length:Int) < B)
   · rw [near_miss hb hj lo hi]
     exact ⟨fun h => by contradiction, fun h => (ne (h a ha)).elim⟩
 
-/-- Lemma F.1. Each copy restricts each leg to its own residue.
+/-- Lemma E.3. Each copy restricts each leg to its own residue.
 Counting the common triple therefore counts the surviving copies. -/
 theorem testing_packed_digits (hb : 2 ≤ B) :
     (schedule B).length ≤ B.toNat^15 ∧

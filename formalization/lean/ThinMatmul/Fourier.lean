@@ -2,7 +2,7 @@ import ThinMatmul.FourierRoot
 import ThinMatmul.SpareTensor
 
 /-!
-# Prime-power Fourier transforms, Appendix L
+# Prime-power Fourier transforms, Appendix I
 
 Over any commutative ring the explicit Fourier matrix squares to
 the length times coordinate reversal. A unit length then gives the

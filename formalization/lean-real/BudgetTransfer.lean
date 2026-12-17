@@ -3,7 +3,7 @@ import OrderSupply
 import IntegralShortList
 
 /-!
-# Bookkeeping for the integer list in Appendix H
+# Bookkeeping for the integer list in Appendix F
 
 All estimates are for the same input dimensions. We enlarge the constant
 in the exponent when changing coordinates or merging lists. The negative

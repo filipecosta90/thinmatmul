@@ -45,7 +45,7 @@ private theorem bound_rank (hn : 513 ≤ n) (hd : Φ n ≤ d)
         add 29,add (7*(C:ℝ)+10267),add 2456]
       ring
 
-/-- The rank calculation for F.2. Sparse evaluation costs are separate. -/
+/-- The rank calculation for E.4. Sparse evaluation costs are separate. -/
 theorem three_run_rank (hk : 10504 ≤ C) (b : Realization a) (result : CoreResult C a) :
     ∃ r e, ∃ F : ListForm ℤ (Target (actualCopies C a)
       (final C a 1) (final C a 2) (final C a 0)) r e,

@@ -2,7 +2,7 @@ import ThinMatmul.GradedExpansionWindow
 import ThinMatmul.WeightedScanCutoff
 
 /-!
-# From the two signed tests to a sparse expansion in Appendix H
+# From the two signed tests to a sparse expansion in Appendix F
 
 For a sequence with parameter τ, the test uses the normalized grade
 z = Z/(nτ) and γ = d/n². The scale is restored before counting
@@ -104,7 +104,7 @@ theorem product_expansion (n : Nat) (s : S) (v : S → K) (cache : Nat → S →
     rw [sumOn_cons, sumOn_cons, ih, Semiring.right_distrib]
     grind
 
-/-- Finite sparse term bound for Appendix H, using the exact two-sided
+/-- Finite sparse term bound for Appendix F, using the exact two-sided
 threshold of the weighted tests and charging a single final step. -/
 theorem short_products (pos : 0 < γ) (hn : 0 < n) (gap : γ*(n:A)*(n:A) = (d:A))
     (tests : List (Test p I n γ)) (tracks : p.Tracks (tests.map (Test.window pos)))

@@ -1,6 +1,6 @@
 import FullTransfer
 
-/-! Lemma I.1 for every n ≥ 2. On the bounded initial range we use
+/-! Lemma D.4 for every n ≥ 2. On the bounded initial range we use
 one column. Rounding the two outer sides costs a vanishing relative
 error even there, since the aspect parameter stays away from 0 and 1. -/
 set_option autoImplicit false

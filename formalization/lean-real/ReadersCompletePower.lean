@@ -2,7 +2,7 @@ import FullTransfer
 import LowerArea
 
 /-! Keep the polynomial clearing power through composition. The
-integral list only needs a bound on its bit cost. Lemma G.2 asks
+integral list only needs a bound on its bit cost. Lemma F.2 asks
 for a bound on the exponent itself. -/
 set_option autoImplicit false
 set_option maxRecDepth 5200

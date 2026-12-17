@@ -10,7 +10,7 @@ import ThinMatmul.SparsePorts
 
 There are no lists, vector networks or powered coefficient identities
 in the input. The input tracks the sparse programs in the localization,
-their common slots and the one-factor estimates of Appendices F and G.
+their common slots and the one-factor estimates of Appendices E and F.
 -/
 namespace ThinMatmul.BudgetTransfer
 open IntegralAlgebra IntegralLayers Layer WindowPower WeightedScan RealScores

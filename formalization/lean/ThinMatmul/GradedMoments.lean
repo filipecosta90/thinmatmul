@@ -1,7 +1,7 @@
 import ThinMatmul.WeightedScanScores
 
 /-!
-# Centered bits and exponential tails, the companion and Appendix H
+# Centered bits and exponential tails, the companion and Appendix F
 
 A finite product distribution is defined recursively by its independent
 Bernoulli biases. Its mean, variance and moment bound are derived from

@@ -1,6 +1,6 @@
 import Shape
 
-/-! The numerical exponent for sorted binary log dimensions in Appendix J.
+/-! The numerical exponent for sorted binary log dimensions in Appendix G.
 The extension to zero is explicit because the reciprocal formula is only
 intended for positive arguments. -/
 namespace ThinMatmul.Aspect

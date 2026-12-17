@@ -22,7 +22,7 @@ the reserved orders, dimensions and costs, with ℓ ∑ τᵢ ≤ Cn. -/
 theorem linear_construction : Construction :=
   construction_of_windows window_evaluation
 
-/-- H.1 for equal long sides and zero tilt, including the list of
+/-- D.3 for equal long sides and zero tilt, including the list of
 first forms, the integer identity and all three evaluation costs. -/
 theorem symmetric_list :
     ∃ (K : ℕ) (A : ℝ) (start : ℕ), 0 < K ∧ 0 ≤ A ∧

@@ -2,7 +2,7 @@ import BudgetTransfer
 import ThinMatmul.WideList
 import ThinMatmul.RunClockGroups
 
-/-! Dimensions and traces of the tensor power in Appendix H. -/
+/-! Dimensions and traces of the tensor power in Appendix F. -/
 namespace ThinMatmul.BudgetTransfer
 open ShortListScale ScanCost WideList
 open Population (r ell)

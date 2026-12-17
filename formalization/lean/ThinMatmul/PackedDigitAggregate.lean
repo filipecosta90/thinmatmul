@@ -1,7 +1,7 @@
 import ThinMatmul.PackedDigit
 
 /-!
-# Rounding once per leg in Lemma F.1
+# Rounding once per leg in Lemma E.3
 
 Keep a common denominator until each leg has finished summing. The
 denominator uses only the public suffix lengths. The old squared

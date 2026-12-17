@@ -1,7 +1,7 @@
 import ThinMatmul.PackedHistoryDigits
 
 /-!
-Integer forms of the bit bounds for ranks in Appendix F. The cost of
+Integer forms of the bit bounds for ranks in Appendix E. The cost of
 excluding both endpoints is at most a factor 1+512 j/B in capacity.
 Rounding up the number of digits loses at most one more base-B digit.
 -/

@@ -7,7 +7,7 @@ import Mathlib.Data.Matrix.Mul
 # Section 3 from one application of the grouping step
 
 Only the one-vector specialization at the end of the first step of
-Appendix I is an input. The parameter n is chosen before the field
+Lemma D.4 is an input. The parameter n is chosen before the field
 and size. A call to a wider rectangular circuit is cropped using only wiring.
 -/
 namespace ThinMatmul.GroupedWidth

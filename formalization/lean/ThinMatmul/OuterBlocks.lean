@@ -1,6 +1,6 @@
 import ThinMatmul.MultiRepeat
 
-/-! The outer substitution in Lemma I.1. Use one independent inner
+/-! The outer substitution in Lemma D.4. Use one independent inner
 product per product wire of an outer formula. Both products may be
 rectangular. No arithmetic condition on ratios of the dimensions is
 needed. -/

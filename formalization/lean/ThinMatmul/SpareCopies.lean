@@ -1,7 +1,7 @@
 import Std
 
 /-!
-# Spare copies, Lemma G.1
+# Spare copies, Lemma F.1
 
 A block is an I-indexed vector. The implementation uses two disjoint
 matchings of adjacent blocks, indexed from zero. The padded position h

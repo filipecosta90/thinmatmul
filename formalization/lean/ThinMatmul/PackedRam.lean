@@ -2,7 +2,7 @@ import ThinMatmul.PackedRamBlocks
 import ThinMatmul.PackedRamInteger
 
 /-!
-# The finite packed reduction of Appendix K
+# The finite packed reduction of Appendix H
 
 A program on M by ceil(P/g) output cells yields the unpadded
 M by P product. The counts concern table entries, instructions and

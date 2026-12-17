@@ -82,7 +82,7 @@ initial transforms with programs for loading the packed groups.
 with polynomial grade allowance.
 [LinearConstruction](../lean-real/LinearConstruction.lean) proves
 ℓ ∑τᵢ ≤ Cn using the [physical windows](PROOF-MAP.md#the-block-construction).
-It gives the symmetric, untilted list in H.1 and a second proof of
+It gives the symmetric, untilted list in D.3 and a second proof of
 Theorem 1.1 over every field.
 [PackedRamDyadic](ThinMatmul/PackedRamDyadic.lean) verifies signed
 recovery for a supplied scalar program.

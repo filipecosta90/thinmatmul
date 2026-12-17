@@ -1,7 +1,7 @@
 import IntegralRank
 import RunAreaTotal
 
-/-! Appendix F.2 for equal outer exponents and zero tilt. The same
+/-! The packing lemma for equal outer exponents and zero tilt. The same
 jobs provide the rank, the issued copies and all three dot sizes.
 The number of padded slots is an integer count, independent of any
 choice of sparse program for evaluating the maps. -/
@@ -83,7 +83,7 @@ theorem packing (hk : 184801 ≤ C) :
   exact ⟨z,⟨b,hk,hz.core,fun _ => ⟨hz.1,slots⟩⟩⟩
 
 /-- An integer bilinear formula with the rank and dimensions of
-F.2. Each choice is uniform over coefficient fields. -/
+E.4. Each choice is uniform over coefficient fields. -/
 theorem three_runs (hk : 184801 ≤ C) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ d, Φ n ≤ d → d ≤ n^5 →
     ∃ F : Formula, F.Valid ∧ 0 < F.I ∧

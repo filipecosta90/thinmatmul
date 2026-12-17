@@ -1,7 +1,7 @@
 import ThinMatmul.ReaderSwapVariance
 
 /-!
-# The two reader classes on the two moves of Appendix G
+# The two reader classes on the two moves of Appendix F
 
 On the first move the child-to-parent matrix is lower triangular.
 On the second it is inverse transposed. Nonzero entries in either

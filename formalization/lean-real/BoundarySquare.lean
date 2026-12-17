@@ -4,7 +4,7 @@ import BoundaryScale
 # Inverting the sharp estimate at square first inputs
 
 Write x = log₂ N. The upper calculation uses the integer scales of
-Appendix I. The lower calculation allows an arbitrary constant loss
+Appendix D. The lower calculation allows an arbitrary constant loss
 in the pointwise log-rank estimate quoted in Appendix D.
 -/
 namespace ThinMatmul.SharpBoundary
@@ -116,7 +116,7 @@ open GroupedRect (BlockProgram)
 open GroupedWidth (Program)
 universe u
 
-/-- The widened I.1 circuit at square inputs. Only the one-step
+/-- The widened D.4 circuit at square inputs. Only the one-step
 guarantees are inputs. The width parameter does not enter this
 hypothesis, so the same construction works for all choices of η. -/
 def Wider (K D A C : ℝ) (start : ℕ) : Prop :=

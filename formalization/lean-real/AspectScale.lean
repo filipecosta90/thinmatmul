@@ -1,7 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
-# Choosing the longest tile in Appendix J
+# Choosing the longest tile in Appendix G
 
 The balanced cutoff T satisfies T χ(b) = b². With the logarithm
 frozen at b, the two powers of T that control width and overhead

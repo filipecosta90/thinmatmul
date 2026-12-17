@@ -1,7 +1,7 @@
 import ThinMatmul.Universal
 
 /-!
-# Binary encodings for Appendix K
+# Binary encodings for Appendix H
 
 Words are naturals in a power-of-two range. Adjacent entries use
 consecutive bit positions, starting at the least significant bit.

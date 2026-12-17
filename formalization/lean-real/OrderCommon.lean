@@ -26,7 +26,7 @@ theorem free_coordinates (l : List Fourier.Order) :
     exact (congrFun (hg (Copies.major D.pos i)) (Copies.minor D.pos i)).trans
       (congrArg f (Copies.join_split D.pos i))
 
-/-- Lemma L.1. With no prime exclusion, take p = 2. The same free
+/-- Common Fourier orders. With no prime exclusion, take p = 2. The same free
 coordinate algebra and localization serve every transform in the trace. -/
 theorem common_fourier_orders {n d M p : ℕ} (a : Three n d M) (hn : 513 ≤ n)
     (hm : M^2 ≤ n) (hd : n*r n*ell n ≤ d) (hu : d ≤ n^5) (hp : p.Prime) :

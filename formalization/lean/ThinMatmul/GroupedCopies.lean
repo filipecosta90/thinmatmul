@@ -4,7 +4,7 @@ import ThinMatmul.OuterSubstitution
 /-!
 # Sending the terms of one outer formula to the integral short list
 
-This is the substitution in the first step of Appendix I. The inner
+This is the substitution in the first step of Lemma D.4. The inner
 identity is given over the integers. It may have more copies than the
 number of terms in the outer formula, and neither side has to be square.
 -/

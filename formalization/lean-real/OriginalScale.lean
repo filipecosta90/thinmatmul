@@ -2,7 +2,7 @@ import OriginalInputs
 import ThinMatmul.WideList
 import ThinMatmul.BlockVariance
 
-/-! The growth conditions in Appendix H for the short list.
+/-! The growth conditions in Appendix F for the short list.
 No upper bound on the tensor exponent is used. -/
 namespace ThinMatmul.WindowPower.Unpadded
 open WeightedScan RealScores Layer GradedMoments BlockVariance

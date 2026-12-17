@@ -3,7 +3,7 @@ import ThinMatmul.PopulationParameters
 import ThinMatmul.GradedExpansionCutoff
 
 /-!
-# The parameters of the graded sequences in Appendix G
+# The parameters of the graded sequences in Appendix F
 
 For the actual dyadic mesh, σ = rℓ and 2 ≤ σ ≤ n once n ≥ 513.
 The allowed scales are 2ℓ for split blocks, 2 for a window shear

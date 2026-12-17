@@ -82,7 +82,7 @@ def ConstructionAt (weight : ℕ → ℕ → ℕ) : Prop :=
 grade parameters multiplied by the logarithmic scale. -/
 def Construction : Prop := ConstructionAt (fun n C => C*n)
 
-/-- H.1 for equal long sides and zero tilt, from F and G.
+/-- D.3 for equal long sides and zero tilt, from packing and the graded circuit.
 The existential quantifier over the formula precedes the batch size. -/
 theorem symmetric (h : Construction) :
     ∃ (K : ℕ) (A : ℝ) (start : ℕ), 0 < K ∧ 0 ≤ A ∧

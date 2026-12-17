@@ -1,7 +1,7 @@
 import ThinMatmul.Gains
 
 /-!
-Four-label gains for Lemmas B.2 and F.2. The ordinary weights always
+Four-label gains for the binary split and batch packing. The ordinary weights always
 have the same proportions. The four-term divergence therefore
 reduces exactly to a binary divergence.
 -/

@@ -1,7 +1,7 @@
 import ThinMatmul.SingleRunLoss
 
 /-! All three runs fit in the initial copies. No entropy estimate or
-real-valued logarithm is required for this part of Appendix F. -/
+real-valued logarithm is required for this part of Appendix E. -/
 namespace ThinMatmul.SingleRun
 open Population (ell r ell_pos mesh_size level_ell)
 open PackedHistory (Batch width)

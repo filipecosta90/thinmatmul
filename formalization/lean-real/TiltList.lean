@@ -2,7 +2,7 @@ import TiltPowered
 import TiltWideFirst
 import TiltPacked
 
-/-! The common statement for both lists of Appendix H. The constants are
+/-! The common statement for both lists of Appendix F. The constants are
 uniform on closed subintervals of the aspect parameter. -/
 namespace ThinMatmul.BudgetTransfer
 open Real ShortListScale IntegralList IntegerGates GroupedCopies GroupedRect.Combine

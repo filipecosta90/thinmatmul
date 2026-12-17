@@ -1,7 +1,7 @@
 import Aspect
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
-/-! The fixed-shape consequence and the long-side example of Appendix J.
+/-! The fixed-shape consequence and the long-side example of Appendix G.
 Here L denotes the binary logarithm of the base dimension. -/
 namespace ThinMatmul.Aspect
 open Shape Filter Topology

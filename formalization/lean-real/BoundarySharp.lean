@@ -121,7 +121,7 @@ end Limits
 def overhead (C : ℝ) (m : ℕ) (n : ℝ) : ℝ :=
   (2*(m:ℝ)^2 + C*(1+m))/n^2
 
-/-- Preserve the coefficient 2 in the log-work term in Lemma I.1. -/
+/-- Preserve the coefficient 2 in the log-work term in Lemma D.4. -/
 theorem cost {Φ C : ℝ} {m : ℕ} (hn : 0 < n) (hx : 0 < x) (hc : 0 ≤ C)
     (budget : 3*n^2*Φ ≤ x) (scale : n*q ≤ x) :
     (2*(m:ℝ)^2*q/n + C*(Φ+m*q/n))/x ≤ overhead C m n := by
@@ -169,7 +169,7 @@ theorem lower_coefficient (hk : 0 < κ) (hd : Tendsto d atTop (𝓝 0)) :
 
 /-- Quantified version of the sharp part of S1.3. The hypotheses on
 the scales are independent of the chosen gain. For any tolerance the
-same integer gain meets both the I.1 range and the desired budgets. -/
+same integer gain meets both the D.4 range and the desired budgets. -/
 theorem sharp {C ε : ℝ} {Φ : ℕ → ℝ} (D : ℝ) (hk : 0 < κ) (hc : 0 ≤ C)
     (he : 0 < ε) (large : Tendsto n' atTop atTop)
     (ok : ∀ᶠ i in atTop, Inputs A κ (d i) (n' i) (x' i) (q' i) ∧ 0 < d i)

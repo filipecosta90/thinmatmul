@@ -2,7 +2,7 @@ import Shape
 import ZeroTilt
 import ThinMatmul.ClockPair
 
-/-! Appendix J. A move decreases one of the three legs and exchanges
+/-! Appendix G. A move decreases one of the three legs and exchanges
 floor(s/u) of each other population of size s to that leg. -/
 
 set_option autoImplicit false

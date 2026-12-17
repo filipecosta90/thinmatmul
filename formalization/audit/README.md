@@ -42,7 +42,7 @@ It rejects dependencies on either `ThinMatmul.fixed_width` or
 The audit also follows `Cascade.universal_thin` through
 [the quantitative construction](../lean-real/FullTransfer.lean) to the
 routed windows, signed composition and transposition. For
-[general shapes](../lean-real/StraightFinal.lean), both the proof of Theorem J.1 and the companion result
+[general shapes](../lean-real/StraightFinal.lean), both the proof of Theorem G.1 and the companion result
 must reach the common construction, actual itinerary, mixed Fourier
 programs and simultaneous integer networks. For packed evaluation
 the audit checks the root bound, program extraction and amplification.

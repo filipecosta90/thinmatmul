@@ -2,7 +2,7 @@ import ThinMatmulReal
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 
 /-!
-# Shape normalization for Appendices D and J
+# Shape normalization for Appendices D and G
 
 Here omega denotes the numerical piecewise expression from the cited
 rectangular exponent results. This file proves its algebraic properties

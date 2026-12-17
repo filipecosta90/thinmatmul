@@ -1,7 +1,7 @@
 import ThinMatmul.PanelTiles
 
 /-!
-# The transposed difference in Appendix G
+# The transposed difference in Appendix F
 
 Put n = u-1. On each diagonal i+k = constant the system is a
 path of consecutive differences with a zero boundary value. Start

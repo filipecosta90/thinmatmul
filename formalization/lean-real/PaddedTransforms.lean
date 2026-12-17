@@ -2,7 +2,7 @@ import SmoothOrders
 import ThinMatmul.FourierSupply
 
 /-! Produce the orders and common coefficient algebra for the
-Fourier factorizations of Appendix L over an arbitrary field. -/
+Fourier factorizations of Appendix I over an arbitrary field. -/
 namespace ThinMatmul.SmoothOrders
 open ThinMatmul.Fourier
 variable {M w : ℕ}

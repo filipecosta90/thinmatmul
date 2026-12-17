@@ -3,7 +3,7 @@ import ThinMatmul.PackedRestrictionGrid
 import ThinMatmul.PackedRestrictionDecode
 
 /-!
-The packed restriction for one group in Appendix F. The entry copies
+The packed restriction for one group in Appendix E. The entry copies
 supply all residue triples and a product of evaluation schedules.
 The returned copies are all histories, each with the same child tensor
 and the three independent reader dots.

@@ -1,7 +1,7 @@
 import ThinMatmul.BlockVarianceGroups
 
 /-!
-# The sum of the variance parameters in Appendix G
+# The sum of the variance parameters in Appendix F
 
 Charge one test to each block, six to the signed shears of each
 window and six to each group of transform factors. We allow all

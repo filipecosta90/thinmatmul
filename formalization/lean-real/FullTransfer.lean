@@ -7,7 +7,7 @@ import CascadeThree
 namespace ThinMatmul.BudgetTransfer
 variable {δ : ℝ} {L : ℕ}
 
-/-- Appendix H for every tilt permitted by the integer clock. -/
+/-- Appendix F for every tilt permitted by the integer clock. -/
 theorem integral_lists (hd : 0 < δ) (hh : δ ≤ 1/2) (hl : 184921 ≤ L) : AllLists δ L := by
   obtain ⟨_,_,ready⟩ := LiveChart.build (LiveChart.Front.routed LiveChart.Front.crossing) hd hh L hl
   exact all_lists_of_rows hd ((by decide : 10504 ≤ 184921).trans hl) ready
@@ -18,7 +18,7 @@ theorem three_step_script (hd : 0 < δ) (hh : δ ≤ 1/2) (hl : 184921 ≤ L) :
     Cascade.ScriptTransfer δ L :=
   Cascade.assemble hd hl (integral_lists hd hh hl)
 
-/-- The concrete signed integer circuit of Appendix I. -/
+/-- The concrete signed integer circuit of Appendix D. -/
 theorem three_step_circuit (hd : 0 < δ) (hh : δ ≤ 1/2) (hl : 184921 ≤ L) :
     Cascade.Transfer δ L :=
   (three_step_script hd hh hl).forget

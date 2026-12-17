@@ -1,7 +1,7 @@
 import ThinMatmulReal
 import ThinMatmul.UnpaddedTable
 
-/-! Appendix H. A single padding factor suffices in the storage estimate
+/-! Appendix F. A single padding factor suffices in the storage estimate
 and in the scan cost, even when the tensor power is unbounded. -/
 namespace ThinMatmul.WindowPower.Unpadded
 open WeightedScan RealScores Layer GradedMoments

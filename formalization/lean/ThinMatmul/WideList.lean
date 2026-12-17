@@ -153,7 +153,7 @@ theorem accumulated (hM : 1 ≤ M) :
   omega
 
 /-- Size and arithmetic work of the wider list for every q ≥ φ.
-The input hypotheses are the single-factor bounds from Appendix G. -/
+The input hypotheses are the single-factor bounds from Appendix F. -/
 theorem wider {m : Nat} (hM : 1 ≤ M)
     (rows : N.outputs.size ≤ m * 2^(c*(φ + cutoff (M*M*d) n)))
     (cols : N.inputs.size = m)
@@ -188,7 +188,7 @@ theorem wider {m : Nat} (hM : 1 ≤ M)
 
 end Parameters
 
-/-- Appendix I. ν is the complete divisor, including D.
+/-- Appendix D. ν is the complete divisor, including D.
 The upper cutoff on x from the earlier proof is unnecessary. -/
 theorem top_level (hn : 2 ≤ n) (hφ : n ≤ φ) (low : 3*n*φ ≤ x)
     (lo : n ≤ ν) (hi : 2*ν ≤ 3*n) (scale : q = x/ν) (M : Nat) :

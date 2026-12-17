@@ -181,7 +181,7 @@ theorem cost_bound (pos : 0 < γ) (hγ : γ ≤ R) (ht : 0 < t)
       Semiring.natCast_add, Semiring.right_distrib]
     exact OrderedAdd.add_le_add plus minus
 
-/-- One step of Appendix H, with the normalized input z = Z/(nτ).
+/-- One step of Appendix F, with the normalized input z = Z/(nτ).
 The moment hypothesis is precisely the two one-factor estimates,
 summed over all slots at that step. For t=1 no small-mass hypothesis
 is needed. The count and work bounds apply to the union of both signs. -/

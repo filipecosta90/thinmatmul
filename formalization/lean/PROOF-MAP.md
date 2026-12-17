@@ -12,20 +12,38 @@ The finite Lean bounds often use $\log_2(2+s)$ for the same purpose.
 
 On [page 6](../../main.pdf#page=6)
 the paper states Lemmas 3.1 and 3.2, deduces Theorem 1.1 and then
-constructs the short list. Its supporting proofs run through
-Appendices A–C. The [copy count (11)](../../main.pdf#page=19)
-and [choice of roots and groups](../../main.pdf#page=20)
-serve all three proofs in C. Lemma 3.1 and Theorem 1.3 use the
-[same width and area estimates (12)–(13)](../../main.pdf#page=22).
-On [page 23](../../main.pdf#page=23),
-concentration gives Lemma 3.1 and symmetry gives Theorem 1.3.
-Theorem 1.4 uses C.3 for all three gains.
+constructs the short list.
+[Appendix A](../../main.pdf#page=12) supplies the panel and scan bounds. The split in B
+feeds two constructions in C. [Section 4](../../main.pdf#page=8)
+explains why the quadratic algorithm uses the narrower formula of
+Lemma 3.1. In a tensor power of order $d$, two terms per entry would
+become $2^d$ terms per entry.
+
+* **Lemma 3.1 and Theorem 1.3.** Both use the [gains on one root](../../main.pdf#page=20)
+  and the [area estimate (12)](../../main.pdf#page=21). Lemma 3.1
+  takes a single root with equally likely targets and leaves
+  $O((\log b)^{2/3})$ bits of slack on each side. For Theorem 1.3
+  the paper [adjusts the targets between roots](../../main.pdf#page=22).
+  The [width estimate (13)](../../main.pdf#page=23), symmetry conditional
+  on the cuts and the Littlewood–Offord inequality give the factor two.
+* **Theorem 1.4.** C.3 controls all three gains simultaneously.
+  Only this argument uses a Poisson process.
+
+Both constructions use the [copy count (11)](../../main.pdf#page=19).
+It treats interpolation as a step with bundle size $P_t$ and factor
+$1/P_t$. Dividing by the cumulative copy count $\mathcal I_t$ bounds
+the rounding loss by $P_t/\mathcal I_{t-1}$ per entering state.
+For Lemma 3.1 and Theorem 1.3 the group factors cancel the extra
+area in (12). For Theorem 1.4 the initial copies make the rounding
+loss smaller than the probability of success on all roots.
 
 **Below 1/2.** Section 3 groups vectors with the same first form
 from Lemma 3.2 into the panels of Lemma 2.2. Lemma 3.2 takes one
-tensor power of the polynomial formula from Lemma 3.1. Two triangular
-maps and the polynomial version of Lemma A.1 let us compute a short
-list before taking the coefficient over the original field.
+tensor power of the polynomial formula from Lemma 3.1. A
+[Vandermonde perturbation](../../main.pdf#page=7) lets each word
+choose its most frequent letters as a basis. Two triangular maps
+per basis and the polynomial version of Lemma A.1 give the short
+list before coefficient extraction over the original field.
 
 The two Lean proofs of Theorem 1.1 take different routes from this
 polynomial argument. The conclusions of both lemmas are available.
@@ -35,12 +53,23 @@ polynomial argument. The conclusions of both lemmas are available.
 | Lemma 3.1 | [Border.border_seed](../lean-real/SeedAlmost.lean) takes two tolerances and gives a common width and term count over all fields. [ExactTerms.ranked](../lean-real/SeedDiagonal.lean) uses constant polynomials. This depends on [Cascade.universal_thin](../lean-real/GapUniversal.lean), so using this seed to derive the arithmetic bound would be circular. |
 | Lemma 3.2 | [OneGrid.finite_list](../lean-real/OneGridFinal.lean) places the independent products from [BudgetTransfer.three_run_short](../lean-real/LinearConstruction.lean) on [one square grid](../lean-real/OneGridWitness.lean). This proves the list bounds independently of the polynomial scans. |
 
-**At and above 1/2.** [Corollary 1.2](../lean-real/ColumnRange.lean) specializes Theorem J.1 to
+**At and above 1/2.** [Corollary 1.2](../lean-real/ColumnRange.lean) specializes Theorem G.1 to
 (a,b,c) = (1,1,β). For any fixed B ≥ 1/2, take C = max(1,B) in
 [Aspect.fixed_shapes](../lean-real/StraightFinal.lean). The same C works
-for every 1/2 ≤ β ≤ B once log₂ N ≥ 2C + 2. Theorems D.1 and D.2
-track the gap *below* the threshold. [Appendix I](../../main.pdf#page=39)
-restates both bounds and derives them from I.1, which uses H.1.
+for every 1/2 ≤ β ≤ B once log₂ N ≥ 2C + 2.
+
+**Dependence on the gap.** [Appendix D](../../main.pdf#page=26) states Theorems D.1
+and D.2 for unequal sides. Lemma D.3 supplies the integral short list.
+[Lemma D.4](../../main.pdf#page=27) uses this list three times to recover
+the width. [Choosing the scale](../../main.pdf#page=28) then proves both theorems.
+
+To construct the list, [Appendix E](../../main.pdf#page=28) balances gains in E.1–E.2
+and packs independent products in E.3–E.4. [Appendix F](../../main.pdf#page=33)
+builds the graded circuit in F.1–F.2, then
+[restates and proves D.3](../../main.pdf#page=37). [Appendix G](../../main.pdf#page=38) reuses the
+packing for fixed shapes. Both constructions use the Fourier
+transforms of [Appendix I](../../main.pdf#page=42). [Appendix H](../../main.pdf#page=40) combines the
+integer identities in Theorem 5.3 and derives the Word RAM bounds.
 
 ## Lean proofs of Theorem 1.1
 
@@ -50,7 +79,7 @@ N ≥ 2 it produces one arithmetic program, proves its output equals
 the Mathlib matrix product with ⌊N^β⌋ columns and bounds both costs.
 The constants and the positive saving are independent of the field.
 [BudgetTransfer.three_run_fixed](../lean-real/LinearConstruction.lean)
-proves the same bounds using H.1 with equal sides. The
+proves the same bounds using D.3 with equal sides. The
 [dependency audit](../lean-real/ProofAudit.lean) checks the two proofs
 separately.
 
@@ -91,6 +120,8 @@ relies on the external results cited in [Appendix C](../../main.pdf#page=25).
 ## Border rank and the separate transition note
 
 Theorems 1.3 and 1.4 count terms before extracting a coefficient.
+[Page 9](../../main.pdf#page=9) relates the number of terms to the
+fraction of the first input area retained by the width test.
 For Lemma C.1, [Border.Series.interval](../lean-real/BorderSchedule.lean)
 handles the integer intervals and [Border.March.pass](../lean-real/BorderPass.lean)
 iterates the restrictions.
@@ -177,9 +208,12 @@ coefficient. The manuscript uses the letter $q$ for its group count.
    [Grow.forest_at](../lean-real/GrowTop.lean) rounds up the number of
    copies, shares the second input and crops the rows.
 
-**The three choices of width on [page 23](../../main.pdf#page=23).**
-These estimates are uniform over fields and over the indicated aspect
-interval. They use the same finite occupation law.
+**Width estimates in Lean.** For square sides the second estimate
+at $a=1$ gives the sharper width bound [following (13)](../../main.pdf#page=23).
+Lemma 3.1 only needs the single root on [page 21](../../main.pdf#page=21).
+The third estimate at $u=0$ gives Theorem 1.3. The additional width bounds
+below use the same finite occupation law and are uniform over fields
+and over the indicated aspect interval.
 
 * For a deficit $u$ with $u/\sqrt y\to\infty$,
   [Grow.deficit_width](../lean-real/GrowBelow.lean) gives
@@ -238,7 +272,7 @@ the former M.1, A.3, L.6 and N.1 are S1.1, S1.3, S2.1 and S3.1 respectively.
 of S1.3 from the [three-step transfer](../lean-real/FullTransfer.lean).
 The stronger error estimate of S1.1 uses a different argument.
 
-## Theorem 1.1 from the integer list in Appendix H
+## Theorem 1.1 from the integer list in Lemma D.3
 
 [Paper.lean](../lean-real/Paper.lean) imports the public results. For equal outer exponents and zero tilt,
 [LinearConstruction](../lean-real/LinearConstruction.lean) proves the
@@ -246,19 +280,19 @@ short list, the cost bounds and their consequence for Theorem 1.1.
 Here is the dependence on the three runs.
 
 ```text
-B,E,F  binary split → rounded histories → three runs
+B,E    binary split → rounded histories → three runs
                             ↓
-F      packed restriction over a localization
+E      packed restriction over a localization
             ↓
-G      one routed split for all three maps
+F      one routed split for all three maps
             ↓
        unit coefficients → jobs → windows → packed blocks
             ↓
        graded program with ℓ ∑τᵢ ≤ Cn
             ↓
-G,H    power → stop paths → project and merge integer networks
+F      power → stop paths → project and merge integer networks
             ↓
-       Short list → grid of blocks → group vectors by first form
+D.3    Short list → grid of blocks → group vectors by first form
             ↓
        Lemma 2.2 → panel costs → crop → fixed width below 1/2
 ```
@@ -287,7 +321,7 @@ The last parameter bounds ℓ ∑τᵢ in [Seed.weight](../lean-real/SingleFacto
 | [window_evaluation](../lean-real/LinearConstruction.lean) | One reader for the physical windows and the two companion maps | None |
 | [construction_of_windows](../lean-real/ChainWindowResult.lean) | ℓ ∑τᵢ ≤ Cn | `WindowEvaluation` |
 | [linear_construction](../lean-real/LinearConstruction.lean) | ℓ ∑τᵢ ≤ Cn | None |
-| [symmetric_list](../lean-real/LinearConstruction.lean) | Integer identity, extra forms and addition costs in H.1 | None |
+| [symmetric_list](../lean-real/LinearConstruction.lean) | Integer identity, extra forms and addition costs in D.3 | None |
 
 The direct computation [gradedX](../lean-real/VectorBranchGrade.lean)
 charges each sparse layer and digit value. The [block construction](#the-block-construction)
@@ -297,7 +331,7 @@ uses one common grade on the retained rows of a block.
 transforms and reaches all three rank ports.
 [construction_at](../lean-real/PackedRows.lean) then supplies the seeds.
 
-**Equal sides in H.1.** The earlier short list
+**Equal sides in D.3.** The earlier short list
 remains useful for this Lean proof. [ExactCopies](../lean-real/ExactCopies.lean) computes the
 surviving copies. [BudgetTransfer.linear_budgets](../lean-real/LinearConstruction.lean)
 gives the upper and lower bounds used by
@@ -312,7 +346,7 @@ also gives the arithmetic conclusion from the weaker `SingleFactors`
 input, which charges each fixed scalar multiplication one operation
 and needs only one-sided size bounds.
 
-**Theorem 1.1 from H.1.** With h = ⌊√I⌋,
+**Theorem 1.1 from D.3.** With h = ⌊√I⌋,
 [ShortGrid.trim](ThinMatmul/ShortGrid.lean) removes the unused copies'
 ordinary entries and all terms that would read them. This leaves
 exactly (h C₁)(h C₂) + e first forms. The e extra forms may still
@@ -330,21 +364,25 @@ supplies `Construction` and leaves just 0 ≤ β < 1/2 as the hypothesis.
 
 | Manuscript | Checked construction | Result |
 | --- | --- | --- |
-| E and F | [Tilted traces](../lean-real/TiltChoice.lean) and [packed factors](../lean-real/TiltPacked.lean) | Unequal outer sides and every allowed tilt |
-| G | [Routed readers](../lean-real/TiltRows.lean) and [concrete blocks](#the-block-construction) | One choice of split on all three legs |
-| H and L | [Integral lists](../lean-real/TiltList.lean) and [integer costs](../lean-real/PlainCost.lean) | Both list bounds after projection and merging |
-| I | [Signed composition](../lean-real/StraightProduce.lean) and [three substitutions](../lean-real/FullTransfer.lean) | A concrete circuit for each permitted scale |
+| E | [Tilted traces](../lean-real/TiltChoice.lean) and [packed factors](../lean-real/TiltPacked.lean) | Unequal outer sides and every allowed tilt |
+| F | [Routed readers](../lean-real/TiltRows.lean) and [concrete blocks](#the-block-construction) | One choice of split on all three legs |
+| F and I | [Integral lists](../lean-real/TiltList.lean) and [integer costs](../lean-real/PlainCost.lean) | Both list bounds after projection and merging |
+| D.4 | [Signed composition](../lean-real/StraightProduce.lean) and [three substitutions](../lean-real/FullTransfer.lean) | A concrete circuit for each permitted scale |
 | D.1 and D.2 | [Gap bounds](../lean-real/GapCircuit.lean) | Uniform work and product saving |
 | Companion S1.3 | [Boundary estimates](../lean-real/TiltBoundary.lean) | Sharp upper bound via the earlier paired construction |
-| J | [Mixed Fourier programs](../lean-real/StraightRootsAll.lean) and [actual itineraries](../lean-real/CurveItinerary.lean) | [Growing and fixed shapes](../lean-real/StraightFinal.lean) |
-| Section 4 and K | [Biadditive evaluation](../lean-real/GapUniversal.lean) and [packed machines](../lean-real/RamScriptTime.lean) | Integer identities, arithmetic setup and execution, with root generation time separate |
+| G | [Mixed Fourier programs](../lean-real/StraightRootsAll.lean) and [actual itineraries](../lean-real/CurveItinerary.lean) | [Growing and fixed shapes](../lean-real/StraightFinal.lean) |
+| Section 5 and H | [Biadditive evaluation](../lean-real/GapUniversal.lean) and [packed machines](../lean-real/RamScriptTime.lean) | Integer identities, arithmetic setup and execution, with root generation time separate |
 
 [rank_lower_column](../lean-real/RankLower.lean) recovers the entire
 left matrix from evaluations against one output column. The dimension
 bound applies even to separated functions. `square_rank_lower` gives
 the N² lower bound in the introduction.
 
-## Proposition 2.1, two columns
+## Example 2.1, two columns
+
+The declaration checks the three calls per block row in
+[Example 2.1](../../main.pdf#page=5).
+The Hopcroft–Kerr product count is a separate historical comparison.
 
 | Step | Lean declarations | What Lean checks |
 | --- | --- | --- |
@@ -488,8 +526,28 @@ also proves the row count and both coefficient formulas. It uses
 [forward scans](ThinMatmul/PacketScans.lean) and a
 [transposed decoder and encoder](ThinMatmul/PacketTranspose.lean).
 
-**General scores.** [WeightedScan.lemma_B1](ThinMatmul/WeightedScan.lean)
-includes the current single-array bound 2d m^d L, the exponential row
+**General scores.** [SharedScan.general](../lean-real/ScanGeneral.lean)
+proves Lemma A.1 with a separate row set and matrix at each digit.
+For $0<\rho<1$ the [weight bound](../lean-real/ScanMass.lean) gives at most
+$(\rho m e^{-\gamma})^d$ requested rows. The [work bound](../lean-real/ScanBill.lean)
+is $40000 Bm^d LR/((1-\rho)^2\gamma)$. Here $mL$ bounds the cost of one
+factor. For polynomial matrices with at most $M$ rows and degree at most
+$D$, take $L=2(M+1)(D+1)^2$.
+
+[Each cyclic scan](../lean-real/ScanRun.lean) evaluates a [partial tensor
+row](../lean-real/ScanTensor.lean). At depth $j$, [shared_layer](../lean-real/ScanLayers.lean)
+uses one call per retained row prefix and remaining column suffix.
+[scan_degree and scan_coeff](../lean-real/ScanCoeff.lean) bound the
+degree by $jD$ and compute the next coefficients over the field.
+One [packet encoder](../lean-real/ScanPacket.lean) serves all rows.
+[Decoding](../lean-real/ScanReadback.lean) uses the same successful
+starts for each coefficient, including in the last padded batch.
+
+For the repeated factor with $\rho=1/2$, the companion also treats
+separate scans and transposes.
+
+[WeightedScan.lemma_B1](ThinMatmul/WeightedScan.lean)
+includes the single-array bound 2d m^d L, the exponential row
 count, and the shared bound for B ≥ d. It takes an ordered scalar ring
 with a monotone multiplicative exponential on sums.
 [WeightedScan.shared_both](ThinMatmul/WeightedScanTranspose.lean)
@@ -588,7 +646,7 @@ does not compile those schedules to machine instructions.
 
 ## Appendix B and the finite formula companion
 
-**Two labels in Appendix B and the companion.** The parent dot has
+**Two labels in [Appendix B](../../main.pdf#page=15) and the companion.** The parent dot has
 size p. Some files index it as p′+1, so their ordinary multiplicity is
 p′+2. Only two labels occur, represented by 0 and 3.
 
@@ -598,7 +656,7 @@ p′+2. Only two labels occur, represented by 0 and 3.
 | B.2 | [BinaryRatios](ThinMatmul/BinaryRatios.lean) proves the dimension fractions, the ratio table and both gains. `binary_eq` shows that subdividing the ordinary block preserves its mean gain for any bias below one. |
 | Companion D.1 | [BinarySplit.batch](ThinMatmul/BinaryFinite.lean) constructs the binary restriction and returns both counts, with the whole-group floors and a tag bound. [BinarySlots](ThinMatmul/BinarySlots.lean) bounds the source and target reader spaces. |
 | Rounding | [BinaryComparison](ThinMatmul/BinaryComparison.lean) compares type classes at the same exchange count. [BinaryDigits](ThinMatmul/BinaryDigits.lean) bounds the loss of type mass and whole digits. |
-| G.1 and companion D.2 | [SpareCopies.independent_copies](ThinMatmul/SpareTensor.lean) checks tensor shears, signed swaps, padding, the live copies and all the spare addresses. |
+| F.1 and companion D.2 | [SpareCopies.independent_copies](ThinMatmul/SpareTensor.lean) checks tensor shears, signed swaps, padding, the live copies and all the spare addresses. |
 
 [BinaryRefinement](ThinMatmul/BinaryRefinement.lean) divides the p+1
 ordinary channels into groups of sizes p−1, 1 and 1. It proves triangular
@@ -677,7 +735,7 @@ the next scale would exceed the available logarithmic size.
 upper bounds at and above the boundary.
 The following intermediate results explain how the proofs fit together.
 
-* **Appendices D and E.** [Gains.balancing](ThinMatmul/GainsBalance.lean)
+* **Appendices [D](../../main.pdf#page=26) and [E](../../main.pdf#page=28).** [Gains.balancing](ThinMatmul/GainsBalance.lean)
   bounds the two discrepancies by 2 + 4 Σt³ and 10 + 1032 Σt³.
   [Gains.balancing_real](../lean-real/RealBalance.lean) applies to arbitrary
   positive real steps through 1/2 with the earlier-step bound of Lemma E.1.
@@ -692,28 +750,38 @@ The following intermediate results explain how the proofs fit together.
   dimensions, gap and product saving. [TiltChoice](../lean-real/TiltChoice.lean) chooses the rounded traces
   and [FullTransfer](../lean-real/FullTransfer.lean) composes the lists.
 * **Lemma E.2.** [paired_gains](../lean-real/PairJoint.lean) fixes
-  the second moves once. E.2 uses the batch conclusion at f = 1/2.
-The stronger probability estimates now appear in the proof of S2.1.
-For every f between 1/2 and 3/4 the
+  the second moves once. E.2 uses the gain table from B.2 and the
+  batch conclusion at f = 1/2. The stronger probability estimates
+  appear in the proof of S2.1.
+  For every f between 1/2 and 3/4 the
   [mean error](../lean-real/PairPrecise.lean) is at most
   4000(1 + (f−1/2)√n). The [variance](../lean-real/PairMoments.lean)
   about this expectation is at most 128n. At f = 1/2, the
   [same moves](../lean-real/PairCommon.lean) give all three
   batch estimates for every number of roots and every history.
-* **Lemma F.1.** [PackedDigit.Sum.testing_packed_digits](ThinMatmul/PackedDigitSum.lean)
+* **Lemma E.3.** C.1 tests agreement by splitting a difference of
+  squared distances across the three legs. E.3 uses that identity
+  for a single packed digit, allowing an error from lower digits.
+  [PackedDigit.Sum.testing_packed_digits](ThinMatmul/PackedDigitSum.lean)
   rounds once per leg, with the common denominator determined by the
   public suffix lengths. For j ≤ B, the three residues modulo 8B⁴ use
   at most (8B⁴)³ copies. Exactly one survives when all proposals are
   correct, and zero survive otherwise. [PackedDigit](ThinMatmul/PackedDigit.lean)
   retains the earlier variant under 6j < B.
-* **Lemma F.2.** [packing_batches](../lean-real/PackingComplete.lean)
+* **Lemma E.4.** [packing_batches](../lean-real/PackingComplete.lean)
   chooses the traces once for every admissible depth. The
   [restriction](../lean-real/LowerArea.lean) and the
   [upper bound](../lean-real/TiltAreaTotal.lean) put the loss on X
   between zero and 20000 Φ bits for that same layout.
-  [orders_fit](../lean-real/ReadersComplete.lean) proves the tensor
-  restriction for all permitted orders using these dimensions.
-* **Lemma F.2, one family of 2d roots.** [SingleRun.partition](ThinMatmul/SingleRun.lean)
+  [Packed.distinct_points](../lean-real/PointInterpolation.lean)
+  takes that layout and fixes the root lengths before the field and
+  evaluation points are chosen. At each group it uses
+  [PackedReserve.fixed](ThinMatmul/PackedReserve.lean) to discard any
+  unused positions, so all choices of distinct points within the
+  reservations give the same final dimensions.
+  [orders_fit](../lean-real/ReadersComplete.lean) gives the Fourier
+  version used for the integral construction in Lemma F.2.
+* **Lemma E.4, one family of 2d roots.** [SingleRun.partition](ThinMatmul/SingleRun.lean)
   checks the two cube-root floors and the remaining run. [eventually_paid](ThinMatmul/SingleRunScale.lean)
   proves loan coverage for fixed constants from the two per-run gain
   inequalities. For rounded traces with at most three batches per move,
@@ -726,7 +794,7 @@ For every f between 1/2 and 3/4 the
   field restriction of a group with the actual two convolution lengths.
   Unused columns have length one. Each participating pair uses its
   own loan, leaving the outside dots for the composition.
-* **Lemma F.2, histories and pooling.** For an adaptive choice of active roots,
+* **Lemma E.4, histories and pooling.** For an adaptive choice of active roots,
   [PackedHistory.packed_histories](ThinMatmul/PackedHistory.lean) counts the
   legal histories, separates triples at the first disagreement and recovers
   y from z−H. [PackedHistoryWidth](ThinMatmul/PackedHistoryWidth.lean) bounds
@@ -737,7 +805,7 @@ For every f between 1/2 and 3/4 the
   [PackedBranch.reserved](ThinMatmul/PackedBranchDyadic.lean) supply a common
   reserve with K′ = 29 for the pooled dots, given prescribed dyadic histories
   and batch layouts matching their counts on all three pairs.
-* **Lemma F.2, group restriction.** [Tree.pack](ThinMatmul/PackedRestrictionGroup.lean)
+* **Lemma E.4, group restriction.** [Tree.pack](ThinMatmul/PackedRestrictionGroup.lean)
   sums the three embedding maps and proves that mixed histories vanish.
   [Group.restriction](ThinMatmul/PackedBranch.lean) builds the field restriction
   between configurations, including sorting, pooled dots and returned copies.
@@ -755,7 +823,7 @@ For every f between 1/2 and 3/4 the
   [ClockReplay](ThinMatmul/ClockReplay.lean) keeps a fixed root
   identity through moves and [ClockRoot](../lean-real/ClockRoot.lean)
   realizes the schedule with its actual shapes.
-* **Lemma F.2, symmetric case with M = 0.** [ActualGains](../lean-real/ActualGains.lean)
+* **Lemma E.4, symmetric case with M = 0.** [ActualGains](../lean-real/ActualGains.lean)
   chooses one move policy for all root counts. [TraceGains](../lean-real/TraceGains.lean)
   bounds the three rounded gains. [ZeroTiltChain](../lean-real/ZeroTiltChain.lean)
   tracks the probability mass of the issued words. [RunTicket](../lean-real/RunTicket.lean)
@@ -767,13 +835,13 @@ For every f between 1/2 and 3/4 the
   slice independence in the localization for the converse. In
   `Packed.order_loss` the log₂ ratio of padded to final area lies
   between 0 and 20002Φ for every reserved root order.
-* **From F to the rank part of H.1.** [ThreeRun](../lean-real/ThreeRun.lean)
+* **From E.4 to the rank part of D.3.** [ThreeRun](../lean-real/ThreeRun.lean)
   fixes the traces and dimensions before choosing an excluded prime.
   [ClearRank](../lean-real/ClearRank.lean) clears the three maps.
   [IntegralRank](../lean-real/IntegralRank.lean) projects and combines
   the integer formulas. [SingleFactor](../lean-real/SingleFactor.lean)
   verifies the powered coefficient identity.
-* **Appendix G, initial transforms.** [InitialInterface](../lean-real/InitialInterface.lean)
+* **[Appendix F](../../main.pdf#page=33), initial transforms.** [InitialInterface](../lean-real/InitialInterface.lean)
   gives the coordinate read and write maps of one bundle.
   [GradedSlots](../lean-real/GradedSlots.lean) proves that copying,
   embedding and joining integral programs preserve the required grade
@@ -792,7 +860,7 @@ For every f between 1/2 and 3/4 the
   each original entry in the matrix array, with zeros elsewhere.
   [RootCompletion](../lean-real/RootCompletion.lean) handles the
   shared working array and the two vector layouts.
-* **Appendix G, packed columns.** [IntegralBody](../lean-real/IntegralBody.lean)
+* **[Appendix F](../../main.pdf#page=33), packed columns.** [IntegralBody](../lean-real/IntegralBody.lean)
   writes the three actual rows of a packed group as column transforms
   of staged data. [BodyColumns](../lean-real/BodyColumns.lean) executes
   these transforms on the reserved grid. Its direct cost bound suffices
@@ -800,7 +868,7 @@ For every f between 1/2 and 3/4 the
   supplies the graded factorization at polynomial fan-in for the
   first input. [ColumnX.actual](../lean-real/ColumnXActual.lean)
   applies it to the compatible orders of the given packed group.
-* **[Lemma L.1](../../main.pdf#page=44), common Fourier orders.**
+* **[Lemma I.1](../../main.pdf#page=42), common Fourier orders.**
   [common_fourier_orders](../lean-real/OrderCommon.lean) gives a single
   family of orders for factorization, denominator clearing and integer
   projection. It permits any prime exclusion. With no exclusion take
@@ -840,7 +908,7 @@ For every f between 1/2 and 3/4 the
   [schedule_orders](../lean-real/OrderVolume.lean) counts repetitions
   in the three runs. Including 2d uses of each possible root length
   gives at most 11620nd nontrivial Fourier factors.
-* **Lemma L.1, clearing denominators.** [FourierPower.clear](ThinMatmul/IntegralLayersFourier.lean)
+* **Lemma I.1, clearing denominators.** [FourierPower.clear](ThinMatmul/IntegralLayersFourier.lean)
   clears each entry of a forward or inverse power of order at most H
   by multiplying by Lᴴ, assuming the Fourier size divides L and L
   becomes invertible. [IntegralLayersRows](ThinMatmul/IntegralLayersRows.lean)
@@ -852,18 +920,24 @@ For every f between 1/2 and 3/4 the
   realizes this map for a tower of monic prime-power quotients over ℤ.
   It proves regularity of the common order, constructs simultaneous
   Fourier digits in the localization and projects embedded integers
-  back to themselves. This is an alternative to the single cyclic
-  quotient in Appendix L. [IntegralHeight](../lean-real/IntegralHeight.lean)
+  back to themselves. [Appendix I](../../main.pdf#page=43) writes
+  the tower as a tensor product of prime-power cyclotomic algebras.
+  [IntegralHeight](../lean-real/IntegralHeight.lean)
   bounds the multiplication table by one in absolute value. Its
   `cleared_bits` and `prefix_bits` track bit growth through Fourier
   powers and sparse layers.
-* **Lemma L.1, prefix and scaling bounds.**
+* **Lemma I.1, prefix and scaling bounds.**
   [prefix_scaling](../lean-real/OrderScale.lean) keeps the allowed moves
   and their predecessors unchanged. Suppose $n\ge 513$, $C\ge 4$ and
   $L_*\le 2^{2456n\ell^2}$. Bound the depth, log fan-in, coefficient
   bit lengths on cleared edges and tensor degree by $n^C$. Each prefix
   on a unit input and each coefficient of a stopped path then has
-  cyclic coordinates of absolute value at most $2^{n^{3C+1}}$.
+  power basis coordinates of absolute value at most $2^{n^{3C+1}}$.
+  [prefix_bits](../lean-real/IntegralHeight.lean) and
+  [path_bits](../lean-real/PathHeight.lean) prove these two bounds
+  directly. Both use `Height`, which bounds every power basis
+  coordinate separately. Passing to cyclic coordinates preserves
+  the bound.
   The proof gives a network for scaling by that element on the free
   integer coordinates. It uses at most
   $2^{3(2456n\ell^2)+(3C+1)\ell+6}$ additions and subtractions.
@@ -873,14 +947,14 @@ For every f between 1/2 and 3/4 the
   [SeedAct](../lean-real/SeedAct.lean) and
   [TiltMeshPlay](../lean-real/TiltMeshPlay.lean) give the bounds for
   the packed groups in the three runs and the fixed-shape construction.
-* **Lemma G.2.** [first_input_map](../lean-real/ReadersComplete.lean)
+* **Lemma F.2.** [first_input_map](../lean-real/ReadersComplete.lean)
   chooses the dimensions before the excluded prime. In
   [MapAt](../lean-real/ReadersCompleteMap.lean), use p = 1 for the
   version without an exclusion. The order m is coprime to p, all
   its prime factors are at most n^26 + 2 and the coefficient
   identity is multiplied by m^E. The [clearing exponent](../lean-real/ReadersCompleteSeed.lean)
   includes all three networks and satisfies E ≤ n^1004.
-* **Lemma G.2, one root.** [ReaderResidueEntries](ThinMatmul/ReaderResidueEntries.lean)
+* **Lemma F.2, one root.** [ReaderResidueEntries](ThinMatmul/ReaderResidueEntries.lean)
   tracks residues in the binary split maps. [ReaderResidueTranspose](ThinMatmul/ReaderResidueTranspose.lean)
   constructs both diagonal blocks and their inverse transposes.
   [ReaderResidueStep](ThinMatmul/ReaderResidueStep.lean) adds the
@@ -891,7 +965,7 @@ For every f between 1/2 and 3/4 the
   tails. [WindowReader](ThinMatmul/WindowReader.lean) executes a list
   of windows on the same physical slots. [WindowReaderProof](ThinMatmul/WindowReaderProof.lean)
   supplies the tensor expansion and the storage bound.
-* **Lemma G.2, multiple roots.** [Control.exact_once](ThinMatmul/WindowCalendar.lean)
+* **Lemma F.2, multiple roots.** [Control.exact_once](ThinMatmul/WindowCalendar.lean)
   enumerates every possible event once. [Control.stage](ThinMatmul/WindowControl.lean)
   builds the corrections from the order and the choices made on earlier
   digits. [Chart.cancel](ThinMatmul/WindowRoots.lean) cancels the other
@@ -916,7 +990,7 @@ For every f between 1/2 and 3/4 the
   within each current class. [Budget.physical_read](ThinMatmul/WindowResetResult.lean)
   then reads the composed sums over histories on arbitrary supported
   tensor inputs. No independence of the input values is assumed.
-* **Section 3 and Appendix H, constructing the table.** [Unpadded.tensor_prefix](ThinMatmul/UnpaddedPrefix.lean)
+* **Section 3 and [Appendix F](../../main.pdf#page=33), constructing the table.** [Unpadded.tensor_prefix](ThinMatmul/UnpaddedPrefix.lean)
   compiles a sparse prefix with zero registers outside the input
   ports. [same_table](ThinMatmul/UnpaddedTable.lean) proves equality
   with the padded table. If the one-factor ratio is at most D and
@@ -937,7 +1011,7 @@ For every f between 1/2 and 3/4 the
   [WindowPath.changing_product](ThinMatmul/WindowResetResult.lean)
   bounds the product of the reader list lengths over three dyadic
   passes by 2^(3163776q) for n ≥ 513. Transform lists are separate.
-* **H.1, tensor powers.** [PowerDigits](ThinMatmul/PowerDigits.lean)
+* **D.3, tensor powers.** [PowerDigits](ThinMatmul/PowerDigits.lean)
   decomposes a powered matrix coordinate into one digit and the
   remaining coordinates. [PoweredPorts](ThinMatmul/PoweredPorts.lean)
   includes zero padding in this decomposition. [PowerIdentity](ThinMatmul/PowerIdentity.lean)
@@ -947,7 +1021,11 @@ For every f between 1/2 and 3/4 the
   applies each digit in turn. [Seed.prepare](../lean-real/SingleFactor.lean)
   derives the identity with multiplier m^(tE) for common order m and
   sum E of the three clearing exponents.
-* **H.1, the stopped list.** [GradeLaw](../lean-real/GradeLaw.lean)
+* **D.3, the stopped list.** F.2 supplies the graded circuit.
+  After taking the tensor power, D.3 sets the [cutoff (22)](../../main.pdf#page=37),
+  counts changes along a path in [(23)](../../main.pdf#page=37) and bounds saved rows in
+  [(24)](../../main.pdf#page=38). For $t>1$ it computes these rows by A.1.
+  [GradeLaw](../lean-real/GradeLaw.lean)
   derives both signed moments and the score cap from the independent
   digits and variance of each array. [CacheCost](../lean-real/CacheCost.lean)
   uses the original input size, so padding is paid for once.
@@ -960,7 +1038,7 @@ For every f between 1/2 and 3/4 the
   redistributes the vector wires at a cost of at most three gates per
   expanded term. [Stage.restricted](../lean-real/StoppedInput.lean)
   proves all three costs for that formula.
-* **H.1, integer operations.** [PathHeight](../lean-real/PathHeight.lean)
+* **D.3, integer operations.** [PathHeight](../lean-real/PathHeight.lean)
   bounds the number of bits of a path scalar by a quantity linear in t.
   The first network only uses the original edge coefficients.
   [CoordinateBatchHeight](ThinMatmul/CoordinateBatchHeight.lean) projects
@@ -973,7 +1051,7 @@ For every f between 1/2 and 3/4 the
   choosing the array count. [IntegralInput](../lean-real/IntegralInput.lean)
   is the shorter arithmetic argument that does not track coefficient
   heights.
-* **Paired extension of the lists in F.2, G.2 and H.1.**
+* **Paired extension of the lists in E.4, F.2 and D.3.**
   [TiltWideList](../lean-real/TiltWideList.lean) uses one first form for
   every tuple of physical slots in the positive-tilt construction.
   [TiltList](../lean-real/TiltList.lean) bounds the excess row count and
@@ -988,11 +1066,11 @@ For every f between 1/2 and 3/4 the
   supplies the two vector sums for the direct reader. The
   [block construction](#the-block-construction) implements the routed
   reader and its two companion programs on the same splits.
-* **Lemma I.1.** [combining_copies](../lean-real/TransferComplete.lean)
+* **Lemma D.4.** [combining_copies](../lean-real/TransferComplete.lean)
   covers every n ≥ 2. It uses [three_step_circuit](../lean-real/FullTransfer.lean)
   for large n. Below the cutoff the proof uses a single vector and
   includes both ceiling errors in the product count.
-* **Appendices I and D.** [vectorPorts](ThinMatmul/GroupedVectorPorts.lean)
+* **[Appendix D](../../main.pdf#page=26), combining copies.** [vectorPorts](ThinMatmul/GroupedVectorPorts.lean)
   wires an a by b matrix times a vector to d ≥ ab copies. Its three
   costs are ab, b and d. [Combine.transfer](ThinMatmul/GroupedRectCombined.lean)
   allows an arbitrary outer circuit and composes its actual networks
@@ -1016,15 +1094,15 @@ For every f between 1/2 and 3/4 the
   [BoundarySharp](../lean-real/BoundarySharp.lean)
   retains the rounded gain M and proves convergence of the normalized
   upper envelope to 1/(2κ²) for ξ = o(Δ) and Δ → 0.
-  `SharpBoundary.sharp_scales` verifies the I.1 width and work budgets
+  `SharpBoundary.sharp_scales` verifies the D.4 width and work budgets
   at the selected integers. [BoundarySquare](../lean-real/BoundarySquare.lean)
   proves the two numerical comparisons at (1±η)√(ε/2), including
   any fixed additive bit loss in the lower estimate. `square_program`
-  crops a supplied widened I.1 circuit to the desired number of columns.
+  crops a supplied widened D.4 circuit to the desired number of columns.
   The general bilinear rank lower bound remains external.
-* **Theorem J.1.** The [paper](../../main.pdf#page=40)
-  fixes the proportions for all three reductions. The positive lower bound
-  on each gain lets it use the blocks and reservations of F.2.
+* **Theorem G.1.** The [paper](../../main.pdf#page=38)
+  uses the padding and proportions of Theorem 1.4 for all three reductions. The positive lower bound
+  on each gain lets it use the blocks and reservations of E.4.
   Lean derives the fixed-shape bound and the stronger
   companion Theorem 1
   (formerly J.2) from the same [all-dimensions construction](../lean-real/StraightFinal.lean). [Shape](../lean-real/Shape.lean) checks the
@@ -1048,13 +1126,13 @@ For every f between 1/2 and 3/4 the
   [StraightFinal](../lean-real/StraightFinal.lean) quantifies over all
   orderings of the three dimensions. [StraightExamples](../lean-real/StraightExamples.lean)
   specializes the result to square and long products.
-* **Theorem 4.3.** [StraightUniversal](../lean-real/StraightUniversal.lean)
+* **Theorem 5.3.** [StraightUniversal](../lean-real/StraightUniversal.lean)
   expands a signed program on the basis of its two inputs.
   [StraightMatrix](../lean-real/StraightMatrix.lean) transposes its
   integer maps before the product law is chosen.
   [Cascade.universal_thin](../lean-real/GapUniversal.lean) records the
   evaluation identity and both costs for a thin middle dimension.
-* **Appendix K.** [RamThinShapes](../lean-real/RamThinShapes.lean)
+* **[Appendix H](../../main.pdf#page=40).** [RamThinShapes](../lean-real/RamThinShapes.lean)
   gives the rounded root dimensions and the grouping width.
   [RamDeadline](../lean-real/RamDeadline.lean) specializes the
   verified execution to rings with additive coordinates, presented
@@ -1371,7 +1449,7 @@ sums them over the three scales. The sum enters the same
 
 ### One starting size across gaps
 
-In Proposition 4.2, [Uniform.field](../lean-real/UniformField.lean),
+In Proposition 5.2, [Uniform.field](../lean-real/UniformField.lean),
 [Uniform.ring](../lean-real/UniformRing.lean) and
 [Uniform.signed](../lean-real/UniformSigned.lean) choose a starting size,
 powers, word length factors and the constant in the rate before
@@ -1397,7 +1475,7 @@ to one lane in the packed phase.
 ### Inputs and outputs on the Word RAM
 
 [Field.generated](../lean-real/FieldProgram.lean) covers the general shape
-in Theorem 4.1. A common word length works on every bounded family
+in Theorem 5.1. A common word length works on every bounded family
 whose sum of outer powers is bounded away from zero. The
 [integer roots](../lean-real/UniformShapeRoots.lean) recover all three
 smaller dimensions. [Field.Run](../lean-real/FieldRoots.lean) includes
@@ -1419,6 +1497,8 @@ the encoded output for a suitable fixed second matrix. A deterministic
 [probe tree](../lean-real/InputLast.lean) must inspect every word, even
 a partially filled last word.
 
+[Appendix H](../../main.pdf#page=40) uses one centered residue bound for signed integers
+and for the real and imaginary components of Gaussian integers.
 [Fixed.clock](../lean-real/FixedResult.lean) handles exact real and complex
 fixed-point data. The proof implements a Gaussian product by
 [four scalar modular products](../lean-real/FixedResidue.lean), combines

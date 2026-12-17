@@ -3,7 +3,7 @@ import ThinMatmul.PackedBranchParallel
 /-!
 # The actual parallel lift at arbitrary stride
 
-On each residue use the direction coefficients of Appendix G.
+On each residue use the direction coefficients of Appendix F.
 Reading the middle quotient reverses the degree and the residue,
 so both reversals are undone before applying the local lift.
 -/

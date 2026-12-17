@@ -1,6 +1,6 @@
 import ThinMatmul.GroupedBlock
 
-/-! Appendix I, with the outer circuit and all its costs discharged
+/-! Appendix D, with the outer circuit and all its costs discharged
 for one vector. Use the same program for products and work. -/
 namespace ThinMatmul.GroupedRect.Combine
 open Lean.Grind ScanCircuit MultiTensor IntegralList GroupedCopies ThreeSteps GroupingCost

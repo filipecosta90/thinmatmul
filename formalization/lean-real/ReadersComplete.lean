@@ -1,7 +1,7 @@
 import ReadersCompleteMap
 import PackingComplete
 
-/-! The common restriction in F.2 and the integer coefficient map in G.2.
+/-! The common packing restriction and the integer coefficient map.
 All dimensions are independent of the interpolation orders. -/
 set_option autoImplicit false
 set_option maxRecDepth 6800
@@ -54,8 +54,8 @@ def MapFamily (ρ : ℝ) (L C n d M : ℕ) : Prop :=
      0 ≤ loss ∧ loss ≤ 20000*(Φ n:ℝ)) ∧
     OrdersFit L a ∧ MapAt n d (actualCopies L a) (final L a 1) (final L a 2) (final L a 0) C
 
-/-- One family of dimensions gives the restrictions of Lemma F.2
-for every permitted order, and the scaled integer formula of Lemma G.2
+/-- One family of dimensions gives the restrictions of Lemma E.4
+for every permitted order, and the scaled integer formula of Lemma F.2
 for an arbitrary excluded prime or none. -/
 theorem first_input_map (hp : 0 < δ) (hh : δ ≤ 1/2) (hk : 184921 ≤ L) :
     ∃ C N : ℕ, ∀ n ≥ N, ∀ ρ : ℝ, δ ≤ ρ → ρ ≤ 1-δ →

@@ -2,7 +2,7 @@ import ThinMatmul.LayerShear
 import ThinMatmul.PanelBasics
 
 /-!
-# Sparse rows for a window in Appendix G
+# Sparse rows for a window in Appendix F
 
 For a linear map each output can have a different list of relevant
 input slots. Lists may repeat entries. The resulting Layer.Step

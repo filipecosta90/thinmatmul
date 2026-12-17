@@ -2,7 +2,7 @@ import TiltPacked
 import LivePath
 import LowerArea
 
-/-! Lemma F.2. Both sides of the area bound hold for the same
+/-! Lemma E.4. Both sides of the area bound hold for the same
 unrounded layout. Its dimensions are chosen before the transform orders. -/
 set_option autoImplicit false
 set_option maxHeartbeats 1200000

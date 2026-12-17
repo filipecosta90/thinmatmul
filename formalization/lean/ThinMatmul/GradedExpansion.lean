@@ -1,7 +1,7 @@
 import ThinMatmul.WeightedRows
 
 /-!
-# Stopping the expansion of a graded map, the companion and Appendix H
+# Stopping the expansion of a graded map, the companion and Appendix F
 
 At one backward step each of t factors either follows its default
 edge or uses one of P alternative edges. An admissibility test can

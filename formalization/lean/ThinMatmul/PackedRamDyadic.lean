@@ -2,7 +2,7 @@ import ThinMatmul.PackedRamInteger
 import ThinMatmul.PackedRamEncoding
 
 /-!
-# The single power-of-two modulus in Appendix K
+# The single power-of-two modulus in Appendix H
 
 All intermediate gates run in Fin (2^v). Only the final answer needs
 an integer magnitude bound. This applies the packed evaluator directly,

@@ -1,7 +1,7 @@
 import ThinMatmul.WideList
 
 /-!
-Appendix I, the revised optimization for companion Corollary S1.3. Restrict n to
+Appendix D, the revised optimization for companion Corollary S1.3. Restrict n to
 4^j. Then r=2^j and ℓ=2j, so the exact cutoff 3n²Φ is 6j·128^j.
 The two closed integer inequalities below correspond to log overhead
 O(x^(3/7) (log x)^(4/7)) or O(x Δ²), where x=log N and Δ=p/q.

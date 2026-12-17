@@ -2,7 +2,7 @@ import ThinMatmul.SpareCopies
 import ThinMatmul.Circuit
 
 /-!
-# Tensorizing the two matchings in Lemma G.1
+# Tensorizing the two matchings in Lemma F.1
 
 A factor has an arbitrary finite coordinate type and its own invertible
 linear map. Every tensor stage processes the digits one after another.

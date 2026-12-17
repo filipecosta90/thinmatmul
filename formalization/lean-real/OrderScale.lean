@@ -71,7 +71,7 @@ theorem scale_fixed (hm : 0 < m) (size : m ≤ 2^commonBits n)
 
 open IntegralLayers GradedExpansion Layer WindowPower
 
-/-- Lemma L.1 at a fixed scale. Both a row evaluated on a unit input
+/-- The Fourier transform lemma at a fixed scale. Both a row evaluated on a unit input
 and an individual stopped path have polynomial coordinate bit lengths.
 The same predecessor and allowed-move functions apply before clearing. -/
 theorem prefix_scaling (hn : 513 ≤ n) (hc : 4 ≤ C) (hm : 0 < m)
@@ -80,6 +80,7 @@ theorem prefix_scaling (hn : 513 ≤ n) (hc : 4 ≤ C) (hm : 0 < m)
     (small : ∀ f ∈ cleared fs, EdgeBits m (n^C) f) :
     ∃ z : E m, z ^ m = 1 ∧
     let good := fun c : E m =>
+      Height (orders m) c (2^(n^(3*C+1))) ∧
       (∃ v : Fin m → ℤ, (∀ j, (v j).natAbs ≤ 2^(n^(3*C+1))) ∧
         Panel.total (List.finRange m) (fun j => z ^ j.val * (tower m).D.embed (v j)) = c) ∧
       ScalesWithin m c (2^(3*commonBits n+(3*C+1)*ell n+6))
@@ -105,7 +106,8 @@ theorem prefix_scaling (hn : 513 ≤ n) (hc : 4 ≤ C) (hm : 0 < m)
     exact (Nat.mul_le_mul_left _ inner).trans_eq (by ring)
   have finish {c : E m} {v : ℕ} (x : Height (orders m) c (2^v))
       (y : v ≤ n^(3*C+1)) : good c :=
-    ⟨cyclic c _ (x.weaken (Nat.pow_le_pow_right (by decide) y)),scale_fixed hm size x y⟩
+    ⟨x.weaken (Nat.pow_le_pow_right (by decide) y),
+      cyclic c _ (x.weaken (Nat.pow_le_pow_right (by decide) y)),scale_fixed hm size x y⟩
   refine ⟨same_power fs,?_,?_⟩
   · intro j hj g hg s
     refine finish (prefix_bits (i:=0) hm size fan (by simpa using hg) _ small j s) ?_

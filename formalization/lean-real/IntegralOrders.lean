@@ -3,7 +3,7 @@ import PaddedTransforms
 import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
-# Common dimensions and bounded integer combinations for Appendix H
+# Common dimensions and bounded integer combinations for Appendix F
 
 Choose one modulus avoiding each possible small prime. Raising the
 moduli to arbitrary (and different) powers preserves the gcd. Reduce

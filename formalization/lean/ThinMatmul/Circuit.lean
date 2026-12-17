@@ -4,7 +4,7 @@ import Std
 A circuit has a finite list of bilinear products. Each uses separate linear
 expressions on the two inputs. The output expressions can read any product
 many times at no extra multiplication cost. The restricted language of
-linear expressions (input, zero, sum, difference) suffices for Proposition 2.1.
+linear expressions (input, zero, sum, difference) suffices for Example 2.1.
 -/
 
 namespace ThinMatmul

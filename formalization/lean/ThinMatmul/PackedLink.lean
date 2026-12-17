@@ -1,7 +1,7 @@
 import ThinMatmul.PackedLinkOccupied
 
 /-!
-Appendices F and G. At a fixed residue copy and convolution position
+Appendices E and F. At a fixed residue copy and convolution position
 the incoming row is a selection from the returned dots and history
 copies. The actual binary branch classes of the group suffice to run
 one sequence of windows for the simultaneous placement.

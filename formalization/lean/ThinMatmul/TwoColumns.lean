@@ -1,6 +1,6 @@
 import ThinMatmul.Padding
 
-/-! Proposition 2.1. One explicit bilinear circuit and its two costs. -/
+/-! Example 2.1. One explicit bilinear circuit and its two costs. -/
 
 namespace ThinMatmul
 open Lean.Grind
@@ -95,7 +95,7 @@ theorem work_bound (n : Nat) : (circuit n).work ≤ 76*n*n := by
 
 end TwoColumns
 
-/-- Proposition 2.1 with explicit constants and a single circuit chosen
+/-- Example 2.1 with explicit constants and a single circuit chosen
 before the field and all its inputs. -/
 theorem two_columns (n : Nat) :
     ∃ C : Circuit (Square n) (Columns n) (Columns n),

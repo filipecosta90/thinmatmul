@@ -2,7 +2,7 @@ import ThinMatmul.PackedHistoryBinary
 import ThinMatmul.PackedHistoryWidth
 
 /-!
-Appendix F, packing and separating histories. For each integer the held
+Appendix E, packing and separating histories. For each integer the held
 leg provides x, the two reader indices satisfy z=x+y, and the z-reader
 subtracts its own packed integer. On a surviving triple this returns y.
 -/

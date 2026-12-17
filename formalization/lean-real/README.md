@@ -182,8 +182,10 @@ for the finite laws and the schedules.
 dimensions and its square specialization. [BorderColumnsCeil](BorderColumnsCeil.lean)
 uses the paper’s default upward rounding for the wider columns in the abstract.
 
-[Panel](Panel.lean) and [Scans](Scans.lean) give the real thresholds for
-manuscript Lemmas 2.2, A.1 and A.2 and finite formula companion Lemma 2.
+[Panel](Panel.lean) gives the real threshold for Lemma 2.2.
+[ScanGeneral](ScanGeneral.lean) proves Lemma A.1 for different factors,
+including polynomial coefficients. [Scans](Scans.lean) proves Lemma A.2
+and the repeated-factor bounds in Lemma 2 of the finite formula companion.
 [GroupedWidth](GroupedWidth.lean) proves the quantitative width estimate for one outer vector.
 [Shape](Shape.lean) checks the shape parameters, dimension rounding and
 mesh estimates. Its `omega_through_threshold` and `normalized_work`

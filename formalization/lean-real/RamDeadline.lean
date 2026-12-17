@@ -1,7 +1,7 @@
 import RamCapacity
 import RamThinShapes
 
-/-! The real-exponent shapes of Appendix K. In each statement the
+/-! The real-exponent shapes of Appendix H. In each statement the
 returned numeric root program can be recovered by finite search.
 The clock includes a separate setup charge z for every z within the
 stated polynomial allowance. No claim that the exhaustive search itself

@@ -1,7 +1,7 @@
 import OneGridMaps
 
 /-! From independent rectangular products to one square product.
-This uses the integral construction in Appendix H. -/
+This uses the integral construction in Appendix F. -/
 set_option autoImplicit false
 set_option maxHeartbeats 700000
 set_option maxRecDepth 5500

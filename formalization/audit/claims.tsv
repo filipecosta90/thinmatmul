@@ -5,12 +5,12 @@ th:border	Border.all_shapes	All positive integer sides in sorted order over ever
 prop:two	two_columns	Two-column identity and finite costs
 lem:panel-seed	Panel.narrow_panels	Finite work and product estimates
 lem:border-seed	Border.border_seed	Two arbitrary tolerances, degree zero, uniform over fields. Uses the independent arithmetic upper bound
-lem:finite-list	OneGrid.finite_list	Joint work and padding on one square grid via the independent products in H.1, an alternative to the polynomial scans of Section 3
+lem:finite-list	OneGrid.finite_list	Joint work and padding on one square grid via the independent products in D.3, an alternative to the polynomial scans of Section 3
 th:ram	WordRAM.charged_times	WordRAM.both_charged covers both square orientations. Aspect.Mesh.Field.generated covers general shapes, setup and queries under the stated tariffs. WordRAM.Input.optimal gives the matching lower bound on reading packed input. WordRAM.Fixed.clock gives the exact fixed-point products. WordRAM.ResidueLayout.d_one includes packing and unpacking in the coefficient layout
 prop:ram-gap	WordRAM.Uniform.field	WordRAM.Uniform.signed and WordRAM.Uniform.ring give the other two bounds. The starting size, word length factors, powers and exponential rate are fixed before the gap. The comparison of integer cutoffs is charged
 th:integral	Cascade.universal_thin	One signed circuit for every biadditive product. WordRAM.issued_thin generates and rereads the thin circuit with both bounds, including the cost of the final reorientation. Aspect.Mesh.correct and Aspect.Mesh.clock give the integer generator and the polynomial cost bound for general shapes under the documented charges
 prop:ram-ring	WordRAM.charged_times	Presented additive coordinates and the table of generator products. WordRAM.Uniform.ring pays for the integer sources and the switch and Aspect.Mesh.clock evaluates any valid presentation on general shapes
-lem:scans	WeightedScan.real_scores	Score and scan estimates for Lemma A.1. The polynomial detour in Section 3 is unnecessary for the Lean proof of Lemma 3.2
+lem:scans	SharedScan.general	Different factors with arbitrary finite row sets and 0 < ρ < 1. Includes the row count, ordinary work and recovery of all polynomial coefficients. SharedScan.shared_layer, scan_degree and scan_coeff verify sharing and the coefficient computation
 lem:packets	RecursivePacket.real_packets	Packet construction
 lem:split	BinarySplit.two_diagonal_blocks	Diagonal blocks
 lem:ordinary	Gains.binary_gains	Gain identities
@@ -19,13 +19,13 @@ lem:border-tail	Border.Tail.Toss.Root.failure	Joint failure probability at most 
 lem:border-gains	Border.Refresh.border_gains	A single event of mass at least x^(-20) with constant total error, both group bounds and every prefix lower bound. Uses finite coin tosses in place of the Poisson process
 th:scalar	Cascade.below_threshold	Uniform work bound over compact shape intervals for all N at least two and all positive gaps
 th:rank	Cascade.below_cutoff	The same program meets both estimates. The proof absorbs the gap factor once log₂ N ≥ K₁ ε^(−9/2) log₂(2/ε)
+lem:base	BudgetTransfer.integral_lists	Both integer lists, widths, product counts and addition networks. Constants uniform on compact aspect intervals
+lem:improve	Cascade.combining_copies	For every n ≥ 2. The large case uses BudgetTransfer.three_step_script via three_step_circuit. The finite initial range uses one column
 lem:balance	Gains.balancing_real	Finite first and mixed moment bounds for real steps. The proof derives the subdivision needed by Gains.balancing from positivity
 lem:harmonic	Border.Tail.paired_gains	The three batch estimates at bias 1/2. The same choice also gives the tilted mean and variance used in companion S2.1. TiltGains.scored covers rounded tilted runs
 lem:digits	PackedDigit.Sum.testing_packed_digits	Packed digit test
-lem:pack	RunLoans.packing_batches	One realization gives all three dimensions, the copy count and both sides of the area bound, before choosing the transform orders
+lem:pack	RunLoans.packing_batches	One layout gives the dimensions, copy count and both area bounds. BudgetTransfer.Packed.distinct_points uses this layout for any distinct interpolation points within the reservations
 lem:layers	SpareCopies.independent_copies	Shears with reserved digits
 lem:map	BudgetTransfer.first_input_map	One set of dimensions admits every permitted interpolation order and a scaled formula for each excluded prime or none. All three networks have combined clearing exponent at most n^1004
-lem:base	BudgetTransfer.integral_lists	Both integer lists, widths, product counts and addition networks. Constants uniform on compact aspect intervals
-lem:improve	Cascade.combining_copies	For every n ≥ 2. The large case uses BudgetTransfer.three_step_script via three_step_circuit. The finite initial range uses one column
 th:curved	Aspect.fixed_shapes	Signed circuits for all fixed positive exponents with uniform error on compact sets
-lem:transforms	SmoothOrders.common_fourier_orders	One family of padded orders, a free algebra with integer projection and complex specialization, the tensor decomposition and clearing for both signs. IntegralAlgebra.prefix_scaling preserves paths and bounds cyclic coefficients and scaling cost at a fixed scale
+lem:transforms	SmoothOrders.common_fourier_orders	One family of padded orders, a free algebra with integer projection and complex specialization, the tensor decomposition and clearing for both signs. IntegralAlgebra.prefix_scaling preserves paths and bounds the power basis coordinates and scaling cost at a fixed scale. The same estimate holds in cyclic coordinates

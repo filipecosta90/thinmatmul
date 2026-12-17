@@ -1,7 +1,7 @@
 import Std
 
 /-!
-Testing one packed digit (Lemma F.1). Instead of rationals, use
+Testing one packed digit (Lemma E.3). Instead of rationals, use
 e = 2 T ε and multiply the squared-distance difference by B² T.
 The sign of e is unrestricted. Omission of both endpoint digits
 puts it far enough from ±T for rounding all three legs separately.

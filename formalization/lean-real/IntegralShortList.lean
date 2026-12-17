@@ -2,7 +2,7 @@ import IntegralReservations
 import ThinMatmul.IntegralListCombine
 
 /-!
-# Projecting and combining the integral short lists in Appendix H
+# Projecting and combining the integral short lists in Appendix F
 
 The finite tensor T may have arbitrary rectangular dimensions.
 Each choice of orders comes with its own coefficient ring, basis
