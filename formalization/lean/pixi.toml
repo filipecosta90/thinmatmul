@@ -1,0 +1,48 @@
+[workspace]
+name = "thin-matmul-lean"
+description = "Pinned Lean environment for thin matrix multiplication"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+bash = "*"
+coreutils = "*"
+curl = "*"
+git = "*"
+gzip = "*"
+python = "3.13.*"
+tar = "*"
+zstd = "*"
+
+[activation.env]
+ELAN_HOME = "$PIXI_PROJECT_ROOT/.elan"
+PATH = "$PIXI_PROJECT_ROOT/.elan/bin:$PATH"
+LEAN_NUM_THREADS = "${LEAN_NUM_THREADS:-1}"
+
+# Elan is not packaged on conda-forge; install its pinned official release.
+[tasks.install-elan]
+description = "Install elan 4.2.4 locally without changing shell profiles"
+cmd = '''bash -euc '
+if [[ ! -x "$ELAN_HOME/bin/elan" ]]; then
+  bootstrap_dir="$(mktemp -d)"
+  trap "rm -rf -- \"$bootstrap_dir\"" EXIT
+  curl -fL --retry 3 --connect-timeout 20 \
+    -o "$bootstrap_dir/elan.tar.gz" \
+    https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-unknown-linux-gnu.tar.gz
+  tar -xzf "$bootstrap_dir/elan.tar.gz" -C "$bootstrap_dir"
+  "$bootstrap_dir/elan-init" -y --no-modify-path --default-toolchain none
+fi
+' '''
+
+[tasks.toolchain]
+description = "Install the exact Lean version from lean-toolchain"
+cmd = '''bash -euc 'elan toolchain install "$(cat lean-toolchain)"' '''
+depends-on = ["install-elan"]
+
+[tasks.bootstrap]
+description = "Install the pinned Lean compiler into the project"
+depends-on = ["toolchain"]
+
+[tasks.build]
+description = "Build the Lean modules and axiom audit"
+cmd = "lake build"

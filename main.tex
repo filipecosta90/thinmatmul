@@ -1,0 +1,3284 @@
+% Build with tectonic main.tex or latexmk -pdf main.tex. Single-file source.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=28mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,microtype,xcolor}
+\usepackage{thm-restate}
+\usepackage{tikz}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+% Only references to numbered results and citations link from the text.
+\newcommand{\eqnumref}[1]{\textup{(\ref*{#1})}}
+\newcommand{\paperauthors}{Przemys\l{}aw Uzna\'nski}
+\hypersetup{linktoc=all,pdftitle={Thin Matrix Multiplication in O(N²) Time},
+  pdfauthor={\paperauthors}}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\mm}[3]{\langle #1,#2,#3\rangle}
+\newcommand{\D}{\Delta}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\wt}{\operatorname{wt}}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\begin{document}
+\begin{center}
+{\LARGE\renewcommand{\thefootnote}{\fnsymbol{footnote}}%
+Thin Matrix Multiplication in $O(N^2)$ Time\footnote[1]{A draft of this
+preprint was originally submitted on December 11, 2026, as an appendix
+to U.S.\ Pat.\ App.\ No.~64/218,085 and to U.S.\ Pat.\ App.\ No.~64/219,851.
+It is being republished to a preprint repository for improved visibility,
+without implied license.}\par}
+\medskip
+{\large \paperauthors\par}
+{\small Pathway\par}
+\smallskip
+{\small\itshape 16 December 2026\par}
+\end{center}
+
+\begin{abstract}
+We present a circuit that multiplies an $N\times N$ matrix by an
+$N\times N^\beta$ matrix over an arbitrary field.
+For every fixed $0\le\beta<1/2$ our
+circuit uses $O(N^2)$ field operations, including at most
+$N^2(1+O(N^{-\lambda}))$ bilinear products for some
+$\lambda=\lambda(\beta)>0$.
+
+Uniformly for bounded $\beta\ge1/2$, the circuit uses
+\[
+ N^{\omega(1,1,\beta)+\hat{O}((\log N)^{-2/5})}
+ \quad\text{field operations},
+\]
+where $\omega(1,1,\beta)=1+\beta+1/(4\beta)$ is the rectangular
+exponent.
+
+For each choice of dimensions, one circuit achieves these arithmetic
+bounds over every ring, including noncommutative rings.
+The work bounds also hold on a deterministic Word RAM, including
+preprocessing, for presented finite fields of size $\poly(N)$ and
+for exact products of real or complex binary fixed-point inputs with
+$O(\log N)$ bits per component and one binary point per input matrix.
+For fixed $\beta<1/2$ the finite-field
+algorithm runs in asymptotically optimal time, linear in the number
+of packed input words.
+
+Over every field, the border rank is at most $(2+o(1))N^2$ for
+$0\le\beta\le1/2$ and at most
+$N^{\omega(1,1,\beta)}2^{O((\log\log N)^2)}$ for $\beta>1/2$.
+\end{abstract}
+
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Introduction and main results}\label{sec:intro}
+Multiplying two $N\times N$ matrices amounts to applying the first
+matrix to the $N$ columns of the second. One column of the product
+costs $O(N^2)$ field operations. How many columns can we compute
+together for the same asymptotic cost as computing one column?
+
+Fix a field $F$. Write $\omega(a,b,c)$ for the infimum of $s$
+such that multiplying an $N^a\times N^b$ matrix by an
+$N^b\times N^c$ matrix over $F$ takes $O(N^s)$ operations.
+We omit $F$ from the exponent notation. Thus $\omega(1,1,\beta)$
+concerns $N^\beta$ columns, and $\omega=\omega(1,1,1)$
+is the square exponent. The \emph{dual exponent}
+$\alpha=\sup\{\beta\ge0:\omega(1,1,\beta)=2\}$ marks how far the
+width can grow while the exponent stays at two.
+
+For every fixed $\beta\ge0$ the upper bounds in characteristic zero
+\cite[Cor.~1.2]{uznanski-2026-rectangular-polynomial-products}
+and subsequently over every field
+\cite[Thm.~1.2]{amanov-vandenberg-zuiddam-2026-polynomial-matmul},
+together with the matching lower bound
+\cite[Thm.~1 and Cor.~2]{vassilevska-williams-2026-sharp-rectangular}, give
+\[
+ \omega(1,1,\beta)=
+ \begin{cases}
+  2 & 0\le\beta\le1/2,\\
+  1+\beta+1/(4\beta) & \beta>1/2.
+ \end{cases}
+\]
+Thus $\omega=9/4$ and $\alpha=1/2$.
+Even at $\sqrt N$ columns the exponent gives
+$N^{2+o(1)}$ work. The factor $N^{o(1)}$ can hide any fixed power
+of $\log N$. We remove this factor for every fixed $\beta<1/2$.
+
+We count additions, subtractions and multiplications in $F$, including
+constant scalings. We write $\log$ for base two and $\ln$ for base $e$.
+The notation $\hat{O}$ hides factors polynomial in $\log\log N$.
+In error bounds read $\log s$ as $1$ for $0\le s<2$.
+We suppress routine rounding. Unless specified otherwise,
+round integer parameters up, except for panel widths and the thin
+dimension in fixed-gap bounds, which we round down.
+
+\begin{samepage}
+Write $\mm mkn$ for multiplication of an $m\times k$ matrix $X$
+by a $k\times n$ matrix $Y$. An $R$-term bilinear formula has the form
+\[
+                   XY=\sum_{r=1}^R f_r(X)h_r(Y)W_r
+\]
+for linear forms $f_r,h_r$ and fixed matrices $W_r$. The least
+possible $R$ is the bilinear rank. The circuit evaluates the
+forms, multiplies the pairs and combines the results linearly.
+\end{samepage}
+
+Pairing with $Z$ gives a sum of products of three linear forms
+for $\sum_{i,j,h}X_{ij}Y_{jh}Z_{ih}$. Any of the three arrays
+(the \emph{legs}) can serve as output. For example, pairing
+$YZ^\top$ with $X^\top$ moves the last dimension to the middle.
+Permuting the legs preserves the product count. Reversing edges and adding at each
+gate transposes a linear map at constant factor overhead.
+
+At $\beta_0=2/(5\log 5)\approx0.172$, Coppersmith obtained rank
+$O(N^2\log^2 N)$ over fields with at least $N$ elements
+\cite[pp.~467--469]{coppersmith-1982-rapid-rectangular}.
+Lee obtained rank $O_\beta(N^2)$ over every field for each $0\le\beta<\beta_0$
+\cite[Thm.~1.1]{lee-2026-optimal-thin-rectangular-matrix-multiplication}.
+
+For one column, the coefficients of $X_{ij}$ are the $N^2$ linearly
+independent monomials $Y_{j1}Z_{i1}$. Each term contributes at most
+one dimension to their span. Thus one column already requires $N^2$
+products. Our quadratic circuit approaches this lower bound.
+
+\begin{theorem}[Fixed width exponent]\label{th:fixed}
+Fix $0\le\beta<1/2$ and put $\delta=1/2-\beta$. There is a
+$\lambda_\delta>0$ such that for every field and integer $N\ge2$
+a circuit computes $\mm NN{N^\beta}$ using
+$O_\delta(N^2)$ field operations, of which at most
+$N^2(1+O_\delta(N^{-\lambda_\delta}))$ are bilinear products.
+\end{theorem}
+
+\paragraph{The idea.}
+In a bilinear formula, replace each entry of $X$ by a matrix block
+and each entry of $Y$ by a vector. Each term now applies a block to
+a vector. Why might we want \emph{more} terms? Suppose we need $Ax$,
+$By$ and $(A+B)z$. Compute $A[x\ z]$ and $B[y\ z]$ and add their
+second columns. We now have four matrix-vector products, but they
+come in two pairs, each using a single block.
+
+We can apply a block to a panel of $v$ vectors at the asymptotic
+cost of one, where $v$ grows as a power of the shorter side.
+Grouping $R$ products by their $g$ distinct blocks takes at most
+$g+R/v$ panels, since each block leaves at most one panel partly
+filled. By moving additions from blocks to vectors we keep $g$
+close to the number of input blocks and $R/v$ smaller by a power
+of $N$. Each panel uses $(1+o(1))$ bilinear products per block entry.
+
+\paragraph{Where the short list comes from.}
+Start with a polynomial formula for a matrix of side $b$. Its
+first nonzero coefficient gives $b^{1/2-o(1)}$ columns using
+$(1+o(1))b^2$ terms. Fix $b$ and take a tensor power. We expand
+most first forms into short sums of entries and a few reusable
+intermediate forms. We compute their coefficients by sharing
+scans across the entries of each block.
+
+\paragraph{At and above the threshold.}
+Below the threshold the gap $1/2-\beta$ leaves room for panels.
+For every fixed $\beta\ge1/2$ we use the same polynomial split to grow
+all three dimensions together. We choose how often to split each
+leg so the row, contraction and column indices gain bits in the
+ratio $1:1:\beta$. In Appendix~\ref*{app:curved} we derive the
+following bound from Theorem~\ref{th:curved}.
+
+\begin{restatable}{corollary}{abovethreshold}\label{cor:above}
+Fix $B\ge1/2$ and put $h=(\log\log N)/\log N$. For every field
+and every $1/2\le\beta\le B$, the product $\mm NN{N^\beta}$
+takes $N^{1+\beta+1/(4\beta)+O_B(h^{2/5})}$ field operations.
+\end{restatable}
+
+\paragraph{Border rank.}
+At $\sqrt N$ columns we can use at most $2+o(1)$
+terms per entry of the first matrix by taking the first nonzero
+coefficient of a polynomial formula. For a trilinear form $T$ over $F$,
+we seek an integer $h\ge0$ and $R$ terms satisfying
+\[
+ \sum_{i=1}^R A_i(u)\otimes B_i(u)\otimes C_i(u)
+          =u^h T+O(u^{h+1}).
+\]
+Each summand is a product of three linear forms on separate inputs
+with coefficients in $F[u]$. The remainder is divisible by $u^{h+1}$.
+The least such $R$ is the \emph{border rank} $\underline R_F(T)$.
+It counts terms before extracting the coefficient. Extraction can
+increase both the number of products and the work.
+
+\begin{restatable}[Border rank at the threshold]{theorem}{borderrankthreshold}\label{th:border-half}
+Over every field $F$,
+\[
+              \underline R_F(\mm NN{\sqrt N})\le(2+o(1))N^2.
+\]
+More generally, for $p_1,p_2>0$ with $p_1+p_2=2$ put
+$\kappa=p_1p_2/2$. Then
+\[
+ \underline R_F\bigl(\mm{N^{p_1}}{N^{p_2}}{N^\kappa}\bigr)\le(2+o(1))N^2.
+\]
+For $x=\log N$ and $N\ge2$, both $o(1)$ terms are
+$O(x^{-1/2}\log^3 x)$, uniformly over fields and for $p_1$
+in compact subintervals of $(0,2)$.
+\end{restatable}
+
+\begin{restatable}[Border rank for all shapes]{theorem}{borderrankshapes}\label{th:border}
+Let $a\ge b\ge c$ be the binary logarithms of the three positive
+integer dimensions, in decreasing order. Over every field $F$,
+\[
+ \log\underline R_F(\mm{2^a}{2^b}{2^c})
+ \le \omega(a,b,c)+O\bigl(\log^2 b\bigr)
+\]
+with an absolute constant. In particular
+$\underline R_F(\mm NNN)\le N^{9/4}2^{O((\log\log N)^2)}$.
+\end{restatable}
+
+\paragraph{Guide to the proofs.}
+Section~\ref*{sec:scalar} proves Theorem~\ref{th:fixed} by grouping
+vectors into the panels of Lemma~\ref{lem:panel-seed}.
+This proof needs Appendices~\ref*{app:packets}--\ref*{app:border}
+only through Lemma~\ref{lem:border-seed}. The rest of
+Appendix~\ref*{app:border} proves Theorems~\ref{th:border-half}
+and~\ref{th:border}. The proof map on page~\pageref*{sec:proof-map}
+also shows how the integer constructions give the quantitative
+bounds and the extensions in Section~\ref*{sec:extensions}.
+
+\section{Two columns and narrow panels}\label{sec:panels}
+
+Proposition~\ref{prop:two} shows how to apply a matrix to two
+vectors. In Appendix~\ref*{app:packets} we extend this construction
+to prove Lemma~\ref{lem:panel-seed} for a panel of vectors.
+
+\begin{proposition}[Two columns]\label{prop:two}
+Over every field, $\mm NN2$ takes at most $\tfrac32 N^2+O(N)$
+bilinear products and $O(N^2)$ field operations in the same circuit.
+\end{proposition}
+\begin{proof}
+First compute $Ma$ and $M^\top b$ together for a matrix $M$ of side
+$s$. Sum the products $p_{ij}=M_{ij}(a_j+b_i)$ along both rows and
+columns. The unwanted vector entry is constant in each sum, so
+\[
+ (Ma)_i=\sum_j p_{ij}-\Big(\sum_j M_{ij}\Big)b_i,\qquad
+ (M^\top b)_j=\sum_i p_{ij}-\Big(\sum_i M_{ij}\Big)a_j.
+\]
+One such call costs $s^2+2s$ products and $O(s^2)$ operations.
+
+Pad if necessary to even side $2s$ and split the matrix
+into four square blocks. For each block row compute
+$[A\ B]\left(\begin{smallmatrix}x&y\\u&v\end{smallmatrix}\right)$
+in three calls.
+\[
+ \begin{array}{c|c|cc}
+ M & (a,b) & Ma & M^\top b\\ \hline
+ A        & (x,v) & Ax & A^\top v\\
+ B^\top   & (y,u) & B^\top y & Bu\\
+ A+B^\top & (y,v) & Ay+B^\top y & A^\top v+Bv
+ \end{array}
+\]
+Add $Ax$ and $Bu$ for the first column. Subtract $B^\top y$ and
+$A^\top v$ from the last two answers and add for the second. The two block rows use $6(s^2+2s)=\tfrac32N^2+O(N)$ products.
+The matrix sums and vector combinations cost $O(N^2)$.
+\end{proof}
+
+Two features of Proposition~\ref{prop:two} extend to wider panels.
+Each array serves two \emph{layouts}, the matrix and its transpose.
+Each block has two \emph{disjoint recoveries}. For instance, $A$ is
+available directly in the first call and as $(A+B^\top)-B^\top$ in
+the other two. Thus each call needs at most one of $x,y$ in the
+forward layout.
+
+For a panel of many columns, store $Q$ blocks in $(1+o(1))Q$
+arrays. Assign each block its own layout and each of its vectors
+a different recovery. For example, with a star denoting a sum over
+a binary digit, two disjoint recoveries are
+\[
+ X_{000}=X_{**0}-X_{1*0}-X_{*10}+X_{110}
+        =X_{*0*}-X_{10*}-X_{*01}+X_{101}.
+\]
+Send each vector to the arrays in its recovery. Disjointness gives
+at most one vector per layout on each array, just as in
+Proposition~\ref{prop:two}.
+
+The same sums over free digits let us recover blocks and apply
+many layouts at once. Appendix~\ref*{app:packets} shows how to
+compute them in linear work by sharing scans across arrays.
+
+\begin{restatable}[Narrow panels]{lemma}{narrowpanels}\label{lem:panel-seed}
+Put $u=\min(u_1,u_2)$. There is an absolute $0<\theta<1$ such that
+over every field $\mm{u_1}{u_2}{u^\theta}$ takes at most
+$u_1u_2(1+O(u^{-\theta}))$ bilinear products. Using only sums
+and differences for linear maps, the work is $O(u_1u_2)$ with
+shared scans and $O(u_1u_2\log u)$ with separate scans.
+\end{restatable}
+
+\clearpage
+\section{Quadratic work below the threshold}\label{sec:scalar}
+
+We prove Theorem~\ref{th:fixed} by grouping vectors that use the
+same matrix block. Lemma~\ref{lem:panel-seed} bounds the cost of
+a panel. Lemma~\ref{lem:finite-list} bounds how many we need.
+
+In a formula for $\mm{b_1}{b_2}k$, replace each $X_{ij}$ by a
+$u_1\times u_2$ block and each $Y_{jh}$ by a vector of length $u_2$.
+Each term now applies a block $f_r(X)$ to a vector $h_r(Y)$,
+giving $\mm{b_1u_1}{b_2u_2}k$. Compute each distinct $f_r$
+(a \emph{first form}) once, entrywise on the blocks.
+
+If the $g$ forms receive $D_1,\ldots,D_g$ vectors, group them
+into panels of width $v=u^\theta$ from
+Lemma~\ref{lem:panel-seed}, with $u=\min(u_1,u_2)$.
+With $R=\sum_i D_i$ terms the number of panels is at most
+\begin{equation}\label{eq:group}
+              \sum_i\lceil D_i/v\rceil\le g+R/v .
+\end{equation}
+
+In the introductory example, suppose $A+B$ receives $D$ vectors.
+Expanding through $A$ and $B$ removes one form and adds $D$ terms.
+The bound \eqnumref{eq:group} changes by $-1+D/v$, a saving when $D<v$.
+
+Suppose $R$ and the scalar work on the right input and output
+are each at most $b_1b_2u^{\theta/2}$. Then we need only
+$O(b_1b_2u^{-\theta/2})$ panels beyond the $g$ first forms.
+Including the error in Lemma~\ref{lem:panel-seed}, the product
+count divided by the area $b_1b_2u_1u_2$ is at most
+\begin{equation}\label{eq:relative}
+        \frac{g}{b_1b_2}(1+O(u^{-\theta}))+O(u^{-\theta/2}).
+\end{equation}
+Each panel costs $O(u_1u_2)$ work. The vector maps cost at most
+$b_1b_2u^{\theta/2}\max_i u_i=O(b_1b_2u_1u_2)$ operations.
+
+\subsection*{A short list of first forms}
+
+By~\eqnumref{eq:relative} we can afford extra terms if $g$ stays close to
+$b_1b_2$. The next lemma and Theorem~\ref{th:border-half} use
+the same construction in Appendix~\ref*{app:border}
+with different width requirements.
+
+\begin{restatable}[Almost one term per entry]{lemma}{borderseed}\label{lem:border-seed}
+For every sufficiently large integer $b$ there is an integer
+$k=b^{1/2-o(1)}$ such that over every field
+$\mm bbk$ has a polynomial formula with at most $(1+o(1))b^2$
+terms. The errors are uniform over the fields, and the degrees
+are bounded in terms of $b$ alone.
+\end{restatable}
+
+In a tensor power we trade extra terms for a short list of first
+forms. We first show how the resulting bound gives
+Theorem~\ref{th:fixed}.
+
+\begin{lemma}[Short list from border rank]\label{lem:finite-list}
+Fix $0<\eta<1/2$. For every sufficiently large $L$ and every field
+there is a bilinear formula for $\mm BBK$ with
+$L^{1/2-\eta}\le K\le B\le L$. Put $M=B^2$. The first forms come
+from the $M$ entries and at most $ML^{-c_\eta}$ extra forms for
+some $c_\eta>0$. Evaluating the list on at least $\log L$ arrays
+of $M$ entries costs $O_\eta(M)$ per array. The term count and
+the work on the right input and output are each at most $ML^\eta$.
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{th:fixed}]
+Reserve a factor $N^\delta$ on each side for panels.
+Take $L=N^{1-\delta}$ and $\eta=\theta\delta/4$ in
+Lemma~\ref{lem:finite-list}. Since $(1-\delta)(1/2-\eta)>\beta$,
+the formula supplies at least $N^\beta$ columns.
+Take $u=N/B\ge N^\delta$ and use $u\times u$ blocks, padding
+the first matrix to side $Bu=N(1+O(1/u))$.
+
+The term count and vector work are at most $B^2 L^\eta\le B^2u^{\theta/2}$.
+There are at most $B^2(1+L^{-c_\eta})$ first forms. Thus
+\eqnumref{eq:relative} bounds the number of products by
+\[
+           N^2\big(1+O(L^{-c_\eta}+u^{-\theta/2})\big).
+\]
+Both errors decay as powers of $N$. The $u^2\ge\log L$ positions
+in each block supply the arrays for the lemma. The list costs
+$O_\delta(B^2u^2)=O_\delta(N^2)$ operations, and the panels and
+vector maps cost $O(N^2)$ as above. For bounded $N$ multiply directly.
+\end{proof}
+
+\subsection*{Building the short list by partial expansion}
+
+Trace a first form backwards, moving coefficients to the vectors
+as in $(A+cB)y=Ay+B(cy)$. We want to stop at a few intermediate
+forms that we can reuse across many terms.
+
+For example, index $2^d$ entries by binary words. Process the bits
+from left to right, applying the shear $(a,b)\mapsto(a+b,b)$
+to every pair differing only in the current bit, with $a$ at bit
+zero. Tracing a form backwards, we can keep the word or change
+a zero to a one. Each change raises the Hamming weight, which we
+call the \emph{grade}. On four bits the last shear gives
+\[
+ f_{1100}=(x_{1100}+x_{1110})+
+          \underbrace{(x_{1101}+x_{1111})}_{s_{1101}} .
+\]
+If we stop at grade three, we keep the intermediate form $s_{1101}$
+and use it wherever a path reaches $1101$ just before the last shear.
+
+Very few words have weight far from $d/2$. Save the forms for
+these words and stop expanding whenever we reach one. Every
+other path stays in a narrow band of weights, so only a few
+digits can change. We can even test the weight after a group of
+digits at a time. Only the last group can take us outside the band.
+
+In a tensor power of the formula from Lemma~\ref{lem:border-seed}, each
+matrix index and each term index becomes a word. A basis of the first forms over $F(u)$ uses $b^2$ letters, leaving
+only $o(b^2)$ others. We will expand words with few of these
+extra letters in the basis, then use the stopping rule to reach
+the original entries. We save the words with many extra
+letters in full.
+
+\begin{proof}[Proof of Lemma~\ref{lem:finite-list}]
+Put $\epsilon=\eta/16$. Choose $b$ large in terms of $\eta$ in
+Lemma~\ref{lem:border-seed} so that, for $m=b^2$,
+\[
+ b^{1/2-\epsilon}\le k\le b,\qquad R\le(1+\epsilon/16)m,
+ \qquad b^\epsilon\ge8 .
+\]
+Choose $d$ maximal with $B=b^d\le L$. In the $d$th tensor power
+each index is a word of length $d$, so
+$\mm bbk^{\otimes d}=\mm BBK$ with $K=k^d$ and $M=m^d$.
+Since $B>L/b$, we have $K\ge L^{1/2-\eta}$ for large $L$.
+We work with polynomials until the last step.
+
+\paragraph{Two triangular maps.}
+Let $A$ be the $R\times m$ matrix of the first forms.
+It has rank $m$ over $F(u)$. Flatten the polynomial formula
+against the first input. Its first nonzero coefficient, at degree $h$,
+has rank $m$. A nonzero minor of order $m$ gives a nonzero coefficient
+at degree $hm$ in the corresponding polynomial minor. The polynomial
+map factors through $A$.
+
+Choose $m$ independent rows and put them first. Factor their
+matrix by Gaussian elimination with row pivoting, and express
+the remaining rows in this basis. After permuting the terms
+and clearing denominators we obtain
+\[
+             Q A=C T_2 T_1
+\]
+over $F[u]$. Here $T_1,T_2$ are upper and lower triangular
+of order $m$, respectively, and the first $m$ rows of $C$
+are a scalar multiple of the identity. The degrees are bounded
+in terms of $b$ since the number of operations on rational
+functions and their initial degrees are bounded in terms of $b$.
+Normalize $Q=u^a+O(u^{a+1})$. Replacing $A$ by $QA$ moves
+the desired coefficient from degree $h$ to $a+h$.
+
+\paragraph{Which forms to save.}
+Apply $T_1$, then $T_2$, then $C$, each to all $d$ digits
+in turn. At any point each row is a tensor product of $d$
+polynomial rows, one per digit. Saving a row means computing all its coefficient
+forms on the original entries. We use the polynomial version of
+Lemma~\ref{lem:scans} with the following two tests.
+
+\begin{itemize}
+\item Mark the last $R-m$ rows of $C$. Save each final word with
+at least $\epsilon d$ marks. The letter score
+$\mathbf 1_{\rm marked}-\epsilon/2$ has total exponential weight
+at most $m e^{-\epsilon/2}(1+e\epsilon/16)<m$.
+\item In each triangular map, divide the digits into consecutive
+groups of at most $\epsilon d$ digits, filling all
+but the last. At the start and after each group, save words whose
+sum of digit indices differs from $d\mu$ by at least $\epsilon d$,
+where the indices are $1,\ldots,m$ and $\mu=(m+1)/2$.
+For either sign give letter $i$ score
+$t(\pm(i-\mu)-\epsilon/2)$. The sum of the exponentials is
+strictly below $m$ for small fixed $t>0$, since at zero it is
+$m$ with negative derivative.
+\end{itemize}
+
+Each test asks for a total score at least a positive constant
+times $d$. There are $O_\eta(1)$ tests. Thus we save
+$M e^{-\Omega_\eta(d)}$ rows at most. Even counting their
+$O_\eta(d)$ coefficients separately gives at most $ML^{-c_\eta}$
+extra forms for some $c_\eta>0$. The scans cost $O_\eta(M)$ per
+array since $\log L\ge d$.
+
+\paragraph{Expanding the other forms.}
+Trace a word backwards to an entry or a saved row. Expanding
+the marked letters costs at most $m^{\epsilon d}$ summands.
+In a triangular map all digit changes have the same direction.
+At every unsaved group boundary the sum of indices lies within
+$\epsilon d$ of $d\mu$. It thus changes by at most $2\epsilon d$
+between the first and last such boundaries. Each changed digit accounts for at least one.
+The last group before stopping adds at most $\epsilon d$ changes.
+In each of the two maps a path is specified by the changed
+positions and their new indices. This gives at most
+$2^d m^{3\epsilon d}$ choices per map. Including all $R^d$
+starting words we have at most
+\[
+       R^d m^{\epsilon d}(2^d m^{3\epsilon d})^2
+       \le M 8^d m^{7\epsilon d}\le M B^{15\epsilon}
+\]
+summands.
+
+\paragraph{Taking the coefficient.}
+The first nonzero coefficient of the tensor power is
+$\mm BBK$ at degree $(a+h)d$. Move each path multiplier to
+the vector input. All degrees are $O_\eta(d)$, so summing over triples of
+degrees adding to $(a+h)d$ costs $\poly_\eta(d)$ terms per
+summand. Each first form is now an entry or one saved coefficient.
+Apply the right input and output maps one digit at a time, copying
+and summing at the expanded terms. Their unexpanded arrays have
+at most $R^d$ positions since $bk\le m\le R$. Thus both the term
+count and the vector work are at most
+$M B^{15\epsilon}\poly_\eta(d)\le ML^\eta$ for large $L$.
+\end{proof}
+
+\subsection*{From a fixed gap to quantitative bounds}
+
+Choosing the polynomial formula before $N$ lets us tolerate a
+large degree. To control the work as $\delta$ shrinks we build
+the list directly over the integers. Both constructions split
+polynomial multiplication into two blocks. For a square first
+input they aim for log gains in the ratio $2:2:1$ on the row,
+contraction and column indices (Lemmas~\ref{lem:border-tail}
+and~\ref{lem:harmonic}).
+
+The two legs sharing an index must agree on the block and tell the
+third leg. The polynomial formula assigns powers of $u$ to keep
+disagreements out of one coefficient. The integer formula tests
+agreement using digits (Appendix~\ref*{app:formula}). In
+Appendices~\ref*{app:map} and~\ref*{sec:base} we extend the stopping
+rule to many grades to keep the list short. Appendix~\ref*{app:transfer}
+uses the independent products as blocks in a smaller multiplication,
+giving the dependence on $\delta$ in Theorems~\ref{th:scalar}
+and~\ref{th:rank}.
+
+\clearpage
+\section{Word RAM bounds and circuits for biadditive products}\label{sec:extensions}
+
+Theorem~\ref{th:integral}, proved in Appendix~\ref*{app:curved},
+lets us run one circuit over many rings. In Appendix~\ref*{app:ram}
+we use it to prove the Word RAM bounds of Theorem~\ref{th:ram}
+and Propositions~\ref{prop:ram-gap} and~\ref{prop:ram-ring}.
+
+\paragraph{Packed output.}
+Move the thin dimension to the middle, so the large matrix is
+the output. The packed input variant keeps the thin dimension last.
+
+We use a Word RAM with $\Theta(\log N)$-bit words large enough to
+address the workspace, with integer arithmetic, shifts, bit operations
+and random access. A field of size $Q=p^r$ is presented by a prime
+$p$ and a monic irreducible polynomial of degree $r$ over $\mathbb F_p$.
+Pack the entries in row order, using $\lceil\log p\rceil$ bits per
+coefficient in the polynomial basis.
+
+\begin{restatable}[Packed output]{theorem}{packedoutput}\label{th:ram}
+Over a presented finite field of size $Q\le N^C$ for fixed $C>0$,
+the work bound of Theorem~\ref{th:curved}, including
+Corollary~\ref{cor:above}, also holds for deterministic Word RAM
+time, including preprocessing.
+
+Below the threshold, fix $a,b>0$ and $0\le\beta<ab/(a+b)$.
+For $M=N^a$, $P=N^b$ and $1\le m\le N^\beta$,
+we can compute $\mm M m P$ over the same fields in
+\[
+                 O_{a,b,\beta,C}\left(\frac{MP\log Q}{\log N}\right)
+\]
+word operations, including all preprocessing. This is optimal up to
+a constant factor for writing the packed output. For signed integer
+inputs of magnitude at most $N^C$ the exact product takes
+$O_{a,b,\beta,C}(MP)$ word operations.
+\end{restatable}
+
+For $M=P=N$ and $0<\beta<1/2$, Williams~\cite[Thm.~1.1 and \S7]{williams-2026-quasi-linear-rectangular}
+gives $O_{\beta,C}(N^2\log^{d(\beta)}N)$ time and asks for a common
+exponent. In his layout each of the $r$ residues occupies $O_C(1)$
+words. Packing the inputs and unpacking the output gives
+$O_{\beta,C}(N^2r)$ time, so $d=1$ suffices since $r\le C\log N$.
+
+We generate a circuit at scale $N^{1/T}$ for large fixed $T$ and
+reuse its gate list in a tensor power. Small tables implement
+field operations on groups of adjacent columns. Over $\mathbb F_2$
+this gives $O_\beta(N^2/\log N)$ time for $M=P=N$.
+
+\begin{restatable}[Dependence on the gap]{proposition}{ramgap}\label{prop:ram-gap}
+In Theorem~\ref{th:ram} let $a+b=2$, $\kappa=ab/2$ and
+$\beta=\kappa-\delta$. The time constants can be taken to be
+$2^{O_{a,b,C}(\delta^{-3/2}\log(1/\delta))}$ uniformly for
+$0<\delta\le\kappa$.
+\end{restatable}
+
+\paragraph{Changing the product.}
+Let $U,V,W$ be abelian groups and let $\mu:U\times V\to W$ be
+additive in each argument. For matrices $X$ over $U$ and $Y$ over $V$
+we compute $Z_{ij}=\sum_h\mu(X_{ih},Y_{hj})$. This includes products
+over noncommutative rings. Taking $U=\operatorname{Hom}(V,W)$ and
+$\mu(f,y)=f(y)$ gives $Z_{ij}=\sum_h X_{ih}(Y_{hj})$.
+We count group additions, subtractions and calls to $\mu$.
+
+\begin{restatable}[Universal circuit]{theorem}{universalcircuit}\label{th:integral}
+For $0\le\beta<1/2$ and $\delta=1/2-\beta$, one circuit for
+$\mm N{N^\beta}N$ works for every $U,V,W,\mu$ as above.
+It uses at most $C_\delta N^2$ operations, including at most
+\[
+                 N^2(1+C_\delta N^{-c\delta^3})
+                 \quad\text{calls to }\mu,
+ \qquad C_\delta=\exp\bigl(O(\delta^{-3/2}\log(1/\delta))\bigr)
+\]
+for an absolute $c>0$. More generally, all the upper bounds of
+Appendix~\ref*{app:sharp} and Theorem~\ref{th:curved} hold in this
+model, with the same orders of the error terms. For fixed shape parameters
+the circuits can be generated in deterministic polynomial bit time in $N$.
+\end{restatable}
+
+\begin{samepage}
+Theorem~\ref{th:integral} applies to rings without commutativity
+or a multiplicative identity. Navot~\cite{navot-2026-nine-quarters-all-rings} obtained
+the square exponent bound over unital rings. Zhou and
+Wang~\cite{zhou-wang-2026-rectangular-rings} obtained the rectangular
+curve for equal outside dimensions over arbitrary rings, with any
+fixed positive exponent slack. Here we retain both quadratic work
+and the leading constant one in the product count below the threshold.
+\par\end{samepage}
+
+For quantitative bounds we use integer linear maps throughout.
+This gives another proof of Theorem~\ref{th:fixed} by taking
+$\rho=1/2$ in Theorems~\ref{th:scalar} and~\ref{th:rank}.
+Appendix~\ref*{app:ram} uses this circuit for fields, rings, integers and
+fixed-point inputs.
+
+\begin{restatable}[Packed output over finite rings]{proposition}{packedrings}\label{prop:ram-ring}
+The packed time bound of Theorem~\ref{th:ram} holds over any ring
+of size $2\le Q\le N^C$ given by its additive coordinates
+$\bigoplus_i\mathbb Z/d_i\mathbb Z$ with $d_i\ge2$ and the products
+of the coordinate generators in these coordinates.
+\end{restatable}
+
+\section*{Lean formalization}
+\addcontentsline{toc}{section}{Lean formalization}
+
+We have formalized Theorem~\ref{th:fixed} in Lean~4, including both
+cost bounds for the same circuit. One proof uses the two-block
+split with mirrored histories. The other uses the integer list
+of Appendix~\ref*{sec:base}. Section~\ref*{sec:scalar} gives a
+different proof using polynomial rows. We plan to publish the
+Lean files in the paper's GitHub repository.
+
+\section*{AI disclosure}
+\addcontentsline{toc}{section}{AI disclosure}
+
+The author obtained the results of this paper in cooperation with
+frontier AI models. The models also assisted in preparing the manuscript.
+The author takes full responsibility for its contents.
+
+\clearpage
+\begingroup\small
+\begin{thebibliography}{OAI26b}\raggedright
+\addcontentsline{toc}{section}{\refname}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem[AVZ26]{amanov-vandenberg-zuiddam-2026-polynomial-matmul}
+A.~Amanov, M.~van den Berg and J.~Zuiddam.
+\href{https://arxiv.org/html/2610.30054v1}{Multiplying matrices via polynomials:
+exposition and barriers}. arXiv:2610.30054v1, 2026.
+\bibitem[AY25]{alman-yu-2025-leading-constant}
+J.~Alman and H.~Yu. \href{https://doi.org/10.1137/1.9781611978322.61}{Improving
+the leading constant of matrix multiplication}. SODA 2025, 1933--1971.
+\bibitem[Cop82]{coppersmith-1982-rapid-rectangular}
+D.~Coppersmith. \href{https://doi.org/10.1137/0211037}{Rapid multiplication
+of rectangular matrices}. \emph{SIAM J. Comput.} 11 (1982), 467--471.
+\bibitem[FVY15]{fazeli-vardy-yaakobi-2015-pir}
+A.~Fazeli, A.~Vardy and E.~Yaakobi.
+\href{https://arxiv.org/pdf/1505.06241v1}{PIR with low storage overhead:
+coding instead of replication}. arXiv:1505.06241v1, 2015.
+\bibitem[GB26]{gusev-bernal-neira-2026-singly-exponential}
+S.~Gusev and D.~E.~Bernal Neira. \href{https://raw.githubusercontent.com/SECQUOIA/finite-extraction-matrix-multiplication/main/shifted-chains.pdf}{A singly exponential construction of matrix multiplication algorithms with exponent approaching $9/4$}. 2026.
+\bibitem[Kiv21]{kivva-2021-kronecker-rigidity}
+B.~Kivva. \href{https://doi.org/10.4230/LIPIcs.MFCS.2021.68}{Improved upper
+bounds for the rigidity of Kronecker products}. MFCS 2021, 68:1--68:18.
+\bibitem[Lee26]{lee-2026-optimal-thin-rectangular-matrix-multiplication}
+K.~Lee. \href{https://arxiv.org/pdf/2612.07975v1}{Optimal bilinear complexity
+for thin rectangular matrix multiplication}. arXiv:2612.07975v1, 2026.
+\bibitem[L\"u26]{lu-2026-polynomial-separation}
+H.~L\"u. \href{https://arxiv.org/html/2610.18914v1}{Polynomial separation of a shared tensor leg
+and matrix multiplication in arbitrary characteristic}. arXiv:2610.18914v1, 2026.
+\bibitem[Nav26]{navot-2026-nine-quarters-all-rings}
+S.~Navot. \href{https://doi.org/10.5281/zenodo.23268534}{The matrix
+multiplication bound $\omega\le9/4$ over associative rings}. 2026.
+\bibitem[OAI26a]{openai-2026-complex-matrix-rectangular}
+OpenAI. \href{https://github.com/openai/math/tree/main/preprints/Complex-Matrix-Multiplication-Below-2.258-and-Rectangular-Bounds-September-24-2026}{Complex
+matrix multiplication below 2.258 and rectangular bounds}. September 2026.
+\bibitem[OAI26b]{openai-2026-matrix-nine-fourths}
+OpenAI. \href{https://github.com/openai/math/tree/main/preprints/Matrix-Multiplication-Nine-Fourths-October-2-2026}{An upper bound of $9/4$ for the
+matrix multiplication exponent}. October 2026.
+\bibitem[Pan80]{pan-1980-fast-matrix-operations}
+V.~Pan. \href{https://doi.org/10.1137/0209027}{New fast algorithms for matrix operations}. \emph{SIAM J. Comput.} 9 (1980), 321--342.
+\bibitem[Pas26]{pass-2026-polynomial-packings}
+R.~Pass. \href{https://arxiv.org/pdf/2610.28627v2}{Matrix multiplication from
+polynomial packings: a constructive proof of $\omega\le9/4$}.
+arXiv:2610.28627v2, 2026.
+\bibitem[Spi96]{spielman-1996-linear-time-codes}
+D.~A.~Spielman. \href{https://www.cs.yale.edu/homes/spielman/PAPERS/linearTimeIT.pdf}{Linear-time
+encodable and decodable error-correcting codes}.
+\emph{IEEE Trans. Inform. Theory} 42 (1996), 1723--1731.
+\bibitem[Uzn26]{uznanski-2026-rectangular-polynomial-products}
+P.~Uzna\'nski. \href{https://arxiv.org/html/2610.10494v2}{Rectangular matrix
+multiplication from polynomial products}. arXiv:2610.10494v2, 2026.
+\bibitem[VW26]{vassilevska-williams-2026-sharp-rectangular}
+V.~Vassilevska Williams. \href{https://people.csail.mit.edu/virgi/rectangularmultopt.pdf}{The
+exponents for rectangular matrix multiplication are also tight}. 2026.
+\bibitem[Wil26]{williams-2026-quasi-linear-rectangular}
+R.~Williams. \href{https://people.csail.mit.edu/rrw/ai-findings/rect-mm.pdf}{A
+quasi-linear time algorithm for rectangular matrix multiplication}.
+December 13, 2026.
+\bibitem[ZW26]{zhou-wang-2026-rectangular-rings}
+Y.~Zhou and M.~Wang.
+\href{https://github.com/Hugin-Hilbert/rectangular-matmul-rings}{Shared-leg
+rectangular matrix multiplication over arbitrary rings}. 2026.
+\end{thebibliography}
+\endgroup
+
+\clearpage
+\appendix
+\section*{Proof map}\label{sec:proof-map}
+\addcontentsline{toc}{section}{Proof map}
+\noindent\makebox[\linewidth]{%
+\begin{tikzpicture}[
+  x=88pt,y=-49pt,>=stealth,
+  box/.style={draw=black!45,rounded corners=2pt,align=center,
+              font=\small,inner sep=2pt,minimum width=78pt,minimum height=34pt},
+  result/.style={box,minimum height=41pt,draw=blue!30!black,fill=blue!4},
+  input/.style={align=center,font=\small,inner sep=3pt,fill=white},
+  wide/.style={minimum width=166pt},
+  edge/.style={->,draw=black!75,line width=.55pt,rounded corners=2pt}]
+\node[box,wide] (split) at (.5,0)
+   {\textbf{Polynomial split}\\Lemmas~\ref{lem:split} and~\ref{lem:ordinary}};
+\node[box,minimum width=254pt] (balance) at (3,0)
+   {\textbf{Balancing the gains}\\Lemmas~\ref{lem:balance} and~\ref{lem:harmonic}};
+\node[box,wide] (copies) at (.5,1)
+   {\textbf{Subdividing copies}\\Lemma~\ref{lem:border-interval}};
+\node[box] (panels) at (2,1)
+   {\textbf{Panels}\\Lemma~\ref{lem:panel-seed}};
+\node[box,wide] (pack) at (3.5,1)
+   {\textbf{Packing and transforms}\\Lemmas~\ref{lem:digits}, \ref{lem:pack} and~\ref{lem:transforms}};
+\node[box,wide] (seed) at (1.5,2)
+   {\textbf{Balancing the two sides}\\Lemma~\ref{lem:border-tail} and the width test};
+\node[box] (list) at (2,3)
+   {\textbf{Short list}\\\ref{lem:border-seed}, \ref{lem:finite-list}, \ref{lem:scans}};
+\node[box] (integer) at (3,2.5)
+   {\textbf{Graded forms}\\\ref{lem:map}, \ref{lem:base}, \ref{lem:improve}};
+\node[box] (general) at (4,2.5)
+   {\textbf{Theorem~\ref{th:curved}}\\Fixed shapes};
+\node[result] (shapes) at (0,4)
+   {\textbf{Theorem~\ref{th:border}}\\Border rank\\All shapes};
+\node[result] (threshold) at (1,4)
+   {\textbf{Theorem~\ref{th:border-half}}\\Border rank\\Threshold};
+\node[result] (fixed) at (2,4)
+   {\textbf{Theorem~\ref{th:fixed}}\\$O(N^2)$ work\\Fixed $\beta<1/2$};
+\node[result] (below) at (3,4)
+   {\textbf{\ref{th:scalar} and~\ref{th:rank}}\\Circuit costs\\Gap bounds};
+\node[result] (above) at (4,4)
+   {\textbf{Corollary~\ref{cor:above}}\\Circuit work\\$\beta\ge1/2$};
+\draw[edge] (split) -- (balance);
+\draw[edge] (split) -- (copies);
+\draw[edge] (balance.south -| pack) -- (pack);
+\draw[edge] (copies.south -| shapes) --
+   node[input]{Three gains\\(Lemma~\ref{lem:border-gains})} (shapes.north);
+\draw[edge] (seed.south -| threshold) --
+   node[input]{Fair bits\\and symmetry} (threshold.north);
+\foreach \src/\dest in {pack/integer,pack/general,seed/list}
+  \draw[edge] (\src.south -| \dest) -- (\dest.north);
+\draw[edge] (copies.south -| threshold) -- (seed.north -| threshold);
+\draw[edge] (panels) -- (seed.north -| panels);
+\foreach \src/\dest in {list/fixed,integer/below,general/above}
+  \draw[edge] (\src) -- (\dest);
+\end{tikzpicture}}
+\par\medskip
+{\small\noindent
+Lemma~\ref{lem:border-seed} and Theorem~\ref{th:border-half}
+use the same width test. The probability of passing is $1-o(1)$
+for the lemma and at least $1/2-o(1)$ at the threshold.
+Only Theorem~\ref{th:border} uses the Poisson process of
+Lemma~\ref{lem:border-gains}. The two integer constructions give
+the universal circuit of Theorem~\ref{th:integral}, which yields
+the Word RAM bounds of Theorem~\ref{th:ram} and
+Propositions~\ref{prop:ram-gap} and~\ref{prop:ram-ring}.\par}
+
+\section{Shared scans for narrow panels and short lists}\label{app:packets}
+
+We prove Lemma~\ref{lem:panel-seed} by computing selected rows
+of a tensor power on many arrays. For the panels these rows are
+sums over free digits. Lemma~\ref{lem:scans} gives the common
+cost bound. Lemma~\ref{lem:finite-list} uses it for rows with many
+marks or an atypical sum of indices, and Lemma~\ref{lem:base}
+uses it for words crossing a grade threshold.
+
+\subsection*{Computing the selected rows}
+\begin{lemma}[Shared scans]\label{lem:scans}
+Let $A$ have $m$ columns and cost $mL$ operations, $L\ge1$.
+Assign its rows scores $s_i\le R$ with $W=\sum_i e^{s_i}\le m/2$.
+For $0<\gamma\le R$, at most $(We^{-\gamma})^d$ rows of
+$A^{\otimes d}$ have total score at least $\gamma d$. These rows cost $O(dm^d L)$
+operations on one array and $O(Bm^d L R/\gamma)$ on $B\ge d$ arrays.
+\end{lemma}
+
+\begin{proof}
+Weights multiply, giving the count. Each cyclic scan keeps
+prefixes with nonnegative partial scores. Each weighs at least
+one, so at most $W^j$ survive step $j$. A scan therefore costs
+$O(L\sum_{j<d}W^jm^{d-j})=O(m^dL)$.
+Repeat a requested word periodically. Its partial sums
+$S_i$ have suffix minima $M_i=\min_{j\ge i}S_j$ satisfying
+$M_{i+d}=M_i+S_d$. Each rise $M_{i+1}>M_i$ gives a successful
+start after $i$ since $S_i=M_i$. A rise is at most $R$, so at
+least $\gamma d/R$ starts work. This proves the
+single-array bound by trying all $d$ starts and choosing one
+successful copy of each requested row.
+
+Apply Lemma~\ref{lem:packets} with $\chi=\gamma/R$ on batches of
+$\Theta(d)$ arrays, padding the last batch. Encode entrywise,
+scan packet $i$ from start $i$ and recover each row from its
+own successful starts by linearity. Encoding and scanning cost
+$O(dm^dL/\chi)$ per batch. Decoding costs $O(d)$ per requested
+row, hence $O(d(m/2)^d)$ per batch.
+\end{proof}
+
+\paragraph{Polynomial rows for Lemma~\ref{lem:finite-list}.}
+The same proof works for a product $A_1\otimes\cdots\otimes A_d$
+of polynomial matrices over $F[u]$ with $m$ columns each.
+Suppose their sizes, degrees and score bounds are fixed, $\gamma>0$
+is fixed, and every factor has total weight at most $\rho m$
+for a fixed $\rho<1$. At most $(\rho e^{-\gamma})^d m^d$ rows
+score at least $\gamma d$. Computing all their coefficients costs $O(m^d)$
+field operations per array on $B\ge d$ arrays, or $O(dm^d)$
+on one array.
+
+Indeed after $j$ digits at most $m^d\rho^j$ positions survive
+in a scan. Their degrees are $O(j)$, so the next fixed-degree
+matrix costs $O(j+1)$ operations per position. The sum
+$\sum_{j\ge0}(j+1)\rho^j$ converges. The same successful starts
+work for every coefficient of a row. Decoding all $O(d)$
+coefficients per row costs $O(d^2 m^d\rho^d)$ per batch.
+
+\subsection*{From digit sums to panels}
+
+\narrowpanels*
+\begin{proof}
+We use the same sets of digits twice, to recover a block in
+many ways and to read an array in many layouts.
+
+\paragraph{Digit sets and sums.}
+For a positive multiple $t$ of $16$ choose $2^{t/16}$ subsets of $t$ digits, each
+of size $t/2$, with $|S\setminus T|\ge t/8$ for distinct sets.
+Pair the digits and choose one per pair. Greedily select binary
+words of length $t/2$ at distance at least $t/8$. Each deleted
+ball has size at most $2^{H_2(1/4)t/2}$ by the binomial theorem,
+and the binary entropy satisfies $H_2(1/4)<7/8$.
+
+On $[p]^t$, where $[p]=\{0,\ldots,p-1\}$, a marginal sums over free digits,
+fixing the rest. Take $p=2^{32}$ and append a row of ones to $I_p$.
+In the $t$th tensor power each appended row frees one digit.
+Apply Lemma~\ref{lem:scans} with scores $30\ln 2$ for
+this row and $-2\ln 2$ for the others. The weight is
+$2^{30}+p/4=p/2$, and at least $t/8$ free digits give score
+at least $t\ln 4$. Thus these marginals number at most $(p/8)^t$.
+They or their transpose cost $O(p^t)$ per array on at least $t$
+arrays. Separate scans add a factor $O(t)$ to this work.
+
+\paragraph{Disjoint recovery.}
+Store the $Q=p^t$ entries and those marginals. For each chosen $S$,
+\begin{equation}\label{eq:recover}
+ X_h=\sum_{x\,:\,x_{\bar S}=h_{\bar S}}X_x
+              \prod_{i\in S}(1-[x_i\ne h_i]).
+\end{equation}
+In the expansion let $J\subseteq S$ be the positions where
+we take the mismatch indicator. If $|J|\le3t/8$, enumerate the
+unequal values on $J$ and read the marginal with free set
+$S\setminus J$. Its free digits and the fixed digits differing
+from $h$ together recover $S$. Otherwise read the entries directly.
+Their mismatches with $h$ determine $S$ since no two chosen sets
+share more than $3t/8$ positions. Thus for fixed $h$ the recoveries
+have disjoint supports \cite[cf. Def.~4]{fazeli-vardy-yaakobi-2015-pir}.
+
+\paragraph{Many layouts.}
+With $d_0=512t$ digits the same construction gives $Q$ sets $C_h$.
+View $a$ on $[p]^{d_0}$ as an $s\times s$ matrix $A_h(a)$, where
+$s=p^{d_0/2}$, with row $i_{\bar C_h}$ and column $i_{C_h}$.
+To compute all $A_h(a)y_h$, form
+\[
+ w_j(r)=\sum_{i\,:\,i_{\bar C_j}=r} a_i\sum_h y_h(i_{C_h}).
+\]
+The inner sum uses the transposed marginal map with free sets
+$\bar C_h$, the outer sum the forward map after $s^2$ products.
+The $h=j$ term gives $A_j(a)y_j$. For $h\ne j$ fix a row
+$i_{\bar C_j}$ and a column $i_{C_h}$ as in Pan's aggregation
+\cite{pan-1980-fast-matrix-operations}. Now $y_h(i_{C_h})$
+is constant, just like the unwanted $b_i$ in Proposition~\ref{prop:two}.
+Sum $a_i$ over the free digits $C_j\setminus C_h$, multiply
+by $y_h(i_{C_h})$ and subtract. At least $d_0/8$ digits are free, so all
+corrections together use at most
+$Q^2s^2p^{-d_0/8}\le s^2 2^{-t}$ products per array.
+
+\paragraph{Putting the blocks together.}
+Write $Q$ independent blocks as $A_h(X_h)$. Store the $X_h$
+and their marginals entrywise on $s^2\ge t$ arrays. Assign each
+vector of block $h$ a distinct recovery $X_h=\sum_x c_x a_x$.
+Send it once to layout $h$ of each array used in its recovery.
+Disjointness prevents conflicts. Set unused vectors to zero.
+Run all layouts on the stored arrays, numbering between $Q\ge d_0$
+and $Q(1+2^{-3t})$. Return $\sum_x c_x A_h(a_x)y$ for each vector $y$.
+
+Count signed occurrences in \eqnumref{eq:recover} before collecting
+equal terms. For fixed $h$ all recoveries together use at most
+$2^{t/16}2^{t/2}p^{t/2}\le Q$ occurrences, by counting $S$,
+$J\subseteq S$ and values on $S$. Reuse each response in the signed
+sum, for $O(Q^2s)$ additions and subtractions. The marginal maps
+and the packet encoder in Lemma~\ref{lem:packets} also use only
+sums and differences.
+Thus $2^{t/16}$ vectors per block cost $O(Qs^2)$ work and at most
+$Qs^2(1+O(2^{-t}))$ products.
+
+\paragraph{Tiling.}
+Take $\theta=2^{-18}$ and the least multiple $t$ of $16$
+with $t\ge16\theta\log u$.
+Then $2^{t/16}\ge u^\theta$, $s=2^{8192t}=O(\sqrt u)$ and
+$Q=s^{1/256}$. Tile with $g_i$ squares along side $i$, where
+$g_i=u_i/s+O(1)$. Pad the last batch to $Q$ squares. Adding partial
+answers costs $O(su^\theta)=O(s^2)$ per square. The number of
+products divided by $u_1u_2$ is at most
+\[
+ \frac{g_1g_2s^2}{u_1u_2}
+ \left(1+\frac Q{g_1g_2}\right)(1+O(2^{-t}))=1+O(u^{-\theta}).
+\]
+Both digit lengths are $O(\log u)$, so separate scans cost only
+one logarithm. Enumeration of the sets and \eqnumref{eq:recover}
+takes $2^{O(t)}$ time with $O(t)$-bit weights. Use direct
+multiplication for bounded $u$.
+\end{proof}
+
+\subsection*{Encoding arrays for shared scans}
+The successful starts may differ from row to row. We need an
+encoding that can recover the inputs from any sufficiently large
+set of starts, using only group operations.
+
+\begin{lemma}[Packet encoder]\label{lem:packets}
+For $0<\chi\le1$, we can encode $w=\Theta(d)$ elements of any
+abelian group into $d$ packets of $O(1/\chi)$ elements each
+using $O(d)$ additions. Any set of at least $\chi d$ packets suffices for recovery
+by $O(d)$ subtractions.
+\end{lemma}
+\begin{proof}
+For $d<4$ repeat one symbol. Otherwise adapt Spielman's code
+\cite[\S\S III--V]{spielman-1996-linear-time-codes}. For even $v$
+send each of $v$ inputs along 16 independent uniform edges to
+$v/2$ outputs and sum there, giving $A_v$. Put $\xi=1/384$.
+The expected number of pairs of $1\le s\le\xi v$ inputs and $10s$
+outputs containing all their neighbors is at most
+\[
+ \sum_{1\le s\le\xi v}\binom vs\binom{v/2}{10s}(20s/v)^{16s}
+ \le\sum_{s\ge1}(e^{11}20^6\xi^5)^s<1.
+\]
+Avoid these pairs. Of the more than $10s$ neighbors, more than
+$4s$ receive exactly one of the $16s$ edges from the set.
+
+Take a power of two $d/8<w\le d/4$. Encode $w$ symbols into
+$4w$ by repetition for $w=1$ and otherwise by
+\[
+ E_w(x)=(x,y,A_{2w}y),\qquad y=E_{w/2}(A_w x).
+\]
+The cost is linear by geometric summation.
+Sample $D\ge6/(\xi\chi)$ codeword positions independently per
+packet, with $D=O(1/\chi)$. Count pairs of a set of at least
+$\chi d$ packets and a set of at least $\xi w$ positions they miss.
+The expected count is at most
+$2^{d+4w}(1-\xi/4)^{D\chi d}\le4^d e^{-3d/2}<1$.
+Avoiding these pairs leaves fewer than $\xi w$ erasures.
+
+While $y$ has $s\ge\xi w/2$ erasures, more than $4s$ checks
+in $A_{2w}y$ contain exactly one missing summand. Fewer than
+$\xi w\le2s$ checks are missing. Subtract the known summands
+from a surviving check to recover one symbol. Once fewer than
+$\xi w/2$ erasures remain, decode $y$ recursively to obtain
+all of $A_wx$. The same rule now recovers every missing entry
+of $x$. For $w=1$ read a surviving copy. A used check has no
+missing summands left, so the number of subtractions satisfies
+$T(w)\le32w+T(w/2)+16w\le96w$.
+
+Fix each edge or sample without increasing conditional expectation.
+Enumerating the subset pairs takes $2^{O(d)}\poly(d,1/\chi)$
+bit time given $D$ and the packet threshold, since each probability
+is zero or an integer power of a rational. The recovery schedule
+depends only on the erasures and takes polynomial time to find.
+\end{proof}
+
+\section{Splitting polynomial products and counting gains}\label{app:splitting}
+
+Lemma~\ref{lem:split} splits a polynomial product into two blocks.
+Lemma~\ref{lem:ordinary} chooses their proportions to preserve the
+dimension of the first input. We track the growth of the row, contraction
+and column indices separately.
+
+A dot product $D(k)=\sum_{j=1}^k e_j\otimes e_j$ shares an index
+between two legs. The diagonal tensor $\D_I=\sum_{i=1}^I e_i^{\otimes3}$
+shares one among all three. Our target is $I$ independent matrix products,
+\[
+ \D_I\otimes D_{XZ}(C_1)\otimes D_{XY}(C_2)\otimes D_{YZ}(k)
+ =\D_I\otimes\mm{C_1}{C_2}k .
+\]
+The three dots give the row, contraction and column indices, respectively.
+
+Our starting tensor is coefficient convolution
+\[
+ P(a,s)=\sum_{0\le u<a,\,0\le v<s} x_u y_v z_{u+v}.
+\]
+A \emph{restriction} applies a linear map to each leg. For example,
+evaluation and interpolation at $a+s-1$ distinct field elements
+restrict $\D_{a+s-1}$ to $P(a,s)$. We call each initial
+convolution a \emph{root}. We split the roots repeatedly, growing
+the column index on $YZ$ while retaining almost the entire dimension on $X$. The polynomial
+output can move among the three legs. The first matrix input
+is always $X$.
+
+\subsection*{What one split does}
+Hold the length-$a$ input fixed. The two other legs, the
+\emph{readers}, share a dot $D(p)$. In the ordinary block the
+dot grows to $D(p+1)$. In the exchanged block the readers swap
+roles, denoted by $\top$, and lose the dot. We prove the following
+identity at the end of this appendix.
+
+\begin{restatable}[Two diagonal blocks]{lemma}{twoblocks}\label{lem:split}
+Over the integers or any field, let $a,b,c,r$ be positive integers
+with $pr=a+b+c-1$ for an integer $p\ge2$. In suitable reader bases
+each held-input slice of $P(a,b+r)\otimes D(p)$ is block lower
+triangular with input rows and output columns. Its diagonal blocks
+share the held input and are
+\begin{equation}\label{eq:split}
+ \underbrace{P(a,b)\otimes D(p+1)}_{\text{ordinary}},\qquad
+ \underbrace{P(a,c)^\top}_{\text{exchanged}} .
+\end{equation}
+\end{restatable}
+
+\paragraph{Three lengths, one output.}
+Give the legs $X,Y,Z$ positive integer lengths $a_X,a_Y,a_Z$.
+At any moment one leg $k$ is the polynomial output. The other two
+legs $i,j$ are inputs of lengths $a_i,a_j$. Write $D=a_X+a_Y+a_Z-1$.
+The actual output dimension is $D-a_k$. We keep $a_k$ for the
+next time $k$ becomes an input.
+
+A move decreases $a_j$ by $h$, with $h\mid D$ and $p=D/h-1\ge2$.
+If $j$ is already the output, nothing happens to the tensor.
+Otherwise hold $i$ and use \eqnumref{eq:split} with
+$(a,b,c,r)=(a_i,a_j-h,a_k,h)$, since $ph=D-h$. The ordinary block keeps output $k$ and
+the exchanged block makes $j$ the output. Thus \emph{every branch
+has the same new lengths}. Only the output leg can vary.
+Once the moves are chosen, set each starting length to one plus
+the sum of the decreases assigned to that leg. This ensures
+$b\ge1$ and leaves a scalar at the end.
+
+\subsection*{What a batch gains}
+A \emph{batch} consists of $s$ identical factors split together.
+Write $0$ for the ordinary block and $1$ for exchange.
+Each reader chooses a binary word specifying the exchanges.
+For probabilities $\pi=(\pi_0,\pi_1)$ prescribe the same counts
+(the \emph{type}) on both readers, with
+$s_1=\lfloor s\pi_1\rfloor$ and $s_0=s-s_1$.
+Triangularity puts one exchange set inside the other on every
+nonzero block. Equal sizes force equality. The held leg still
+has to learn which of the $M_s=\binom{s}{s_1}$ words was chosen.
+
+For example, among three splits with one exchange we can use
+$100,010,001$. Each choice returns a dot of size $(p+1)^2$ on
+the same pair. We want the choice itself to supply a further
+factor of three. We first count the gain assuming all three legs
+agree on the word. Lemma~\ref{lem:digits} supplies the test for agreement.
+
+We credit the entropy of the choice to the two readers as in
+\cite[\S9]{openai-2026-complex-matrix-rectangular}.
+For a general batch their target factor is
+\[
+            M_s\,\frac{(p+1)^{s_0}}{p^s}.
+\]
+We sum the natural logs of these factors. For $n\ge2$ put
+$\ell=\log n$. For $s$ polynomial in $n$, Stirling gives
+$\ln M_s=sH(\pi)+O(\ell)$ with $H(\pi)=-\sum_l\pi_l\ln\pi_l$,
+since rounding changes each $x\ln x$ term by $O(\ell)$.
+Thus for positive weights $a_l$ with $|\ln a_l|=O(\ell)$,
+\begin{equation}\label{eq:types}
+ \ln M_s+\sum_l s_l\ln a_l
+   =s\sum_l\pi_l\ln\frac{a_l}{\pi_l}+O(\ell).
+\end{equation}
+Here and below zero probabilities contribute zero to the sum.
+The split spends a dot of size $p$ and returns one of size
+$m_l$, where $(m_0,m_1)=(p+1,1)$. Counting all $M_s$ words
+gives log gain $se+O(\ell)$ on the reader pair, with
+\begin{equation}\label{eq:gain}
+              e=\sum_l\pi_l\ln\frac{m_l}{p\pi_l}.
+\end{equation}
+
+\paragraph{Choosing the proportions.}
+When $X$ reads, let $D_*,D_l$ be its parent and child dimensions
+before adjoining dots. The blocks partition its coordinates, so
+$q_l=m_lD_l/(pD_*)$ is a probability distribution. The gain on a
+single branch can be written in two ways,
+\begin{equation}\label{eq:branch-gain}
+  \ln\frac{m_l}{p\pi_l}
+      =\ln\frac{D_*}{D_l}-\ln\frac{\pi_l}{q_l}.
+\end{equation}
+For $\pi=q$ each gain is exactly the drop in log dimension on $X$.
+These drops telescope along a sequence of splits. This is how
+Appendix~\ref*{app:border} tracks individual histories. For batches
+with these same proportions, \eqnumref{eq:types} with $a_l=q_l$ gives
+a loss of only $O(\ell)$ in log dimension per batch.
+
+\subsection*{Keeping the first input large}
+Start with output $X$ and $D=2L$, $L=2^n$. In each pair decrease
+$X$ by $h$ and then one of $Y,Z$ by $h$, leaving $D=2(L-h)$.
+In particular $a_X=L$ at pair boundaries. In a dyadic interval
+$2^b<L\le2^{b+1}$ use $h=\max(1,2^b/r)$ with
+$r$ a power of two in $[\sqrt n,2\sqrt n)$. Stop at $L=1$. With $t=h/L$ and
+$S=-\ln(1-t)$ we have
+\begin{equation}\label{eq:mesh}
+ \sum 1=O(nr),\qquad \sum S=n\ln2,\qquad
+ \sum t^2=O(r),\qquad \sum t^3=O(1).
+\end{equation}
+Indeed there are $r$ steps with $t\le1/r$ per large interval,
+and the remaining steps have $t=1/L$. Always $t\le1/2$.
+
+\begin{lemma}[Preserving the first input]\label{lem:ordinary}
+In each pair of moves take exchange probabilities
+\begin{equation}\label{eq:ordinary}
+                  A_t=\frac{t}{2-t},\qquad B_t=t/2
+\end{equation}
+on the first and second move, respectively. Write $\pi^0$ for the
+resulting distribution on each move. Whenever $X$
+reads, $\pi_l^0=m_lD_l/(pD_*)$. Every split has nonnegative
+gain, and every split on the second move earns exactly $S$.
+\end{lemma}
+\begin{proof}
+On the first move $p=2/t-1$. If $X$ reads, it is an input of
+length $L$ and becomes an output of the same length on exchange.
+Thus the exchange fraction is $1/p=A_t$. On the second move
+$p=2/t-2$. If $X$ reads, exchange changes its length from $L$
+to $L-h$, giving fraction $(1-t)/p=B_t$. The ordinary fraction
+is the complement in both cases.
+
+For either move the ratios in \eqnumref{eq:gain} follow by substitution.
+\[
+ \begin{array}{c|cc}
+ m_l/(p\pi_l^0) & \text{ordinary} & \text{exchanged}\\ \hline
+ \text{first move}  & 1/(1-t) & 1\\
+ \text{second move} & 1/(1-t) & 1/(1-t)
+ \end{array}
+\]
+Hence the two gains are $(1-A_t)S$ and $S$.
+\end{proof}
+
+\subsection*{The two reader bases}
+
+\twoblocks*
+\begin{proof}
+Pass~\cite[Thm.~3.1]{pass-2026-polynomial-packings} gives the
+degeneration for $b=c$ and Williams~\cite[Lemma~6.1]{williams-2026-quasi-linear-rectangular}
+for $r=1$. We use the shifted sum of \cite[\S3]{gusev-bernal-neira-2026-singly-exponential}.
+We join its kernel and the two outer intervals of the tripling split
+\cite[\S4 and Appendix~A]{openai-2026-matrix-nine-fourths}
+\cite[Lemma~3.11]{amanov-vandenberg-zuiddam-2026-polynomial-matmul} in one block.
+
+Write $V_s$ for polynomials of degree below $s$. For $p\ge1$
+and $1\le s\le pr$ put $S(g)=\sum_{j=0}^{p-1}t^{jr}g_j$ and define
+$U_s:V_s^{p+1}\to V_{s+r}^p$ by
+\[
+ (U_s f)_j=f_j-t^r f_{j+1}\quad(0\le j<p).
+\]
+Group the coordinates $t^k$ in $g_j$ by total degree $i=jr+k$.
+In each group the indices $j$ are consecutive. The columns from
+$f_1,\ldots,f_{p-1}$ are precisely the differences of successive
+unit vectors. One unit vector completes them to an integral basis.
+For $i<s$ it comes from $f_0$, and for $i\ge pr$ from $-f_p$.
+For $s\le i<pr$ add $t^{i\bmod r}$ in position $\lfloor i/r\rfloor$.
+
+Thus $U_s$ is injective and its image is the kernel of the map
+$Q_s$ reading coefficients $pr-1,\ldots,s$ of $S(g)$, the sums
+in the middle groups. In particular $U_{pr}$ is invertible.
+
+Multiplication by the held polynomial $x$ sends $U_b f$ to
+$U_{b+a-1}(xf)$, giving the ordinary block with no contribution
+to exchanged outputs. The quotient gives the exchanged block since
+\[
+       (Q_{b+a-1}(xg))_i=\sum_{j=0}^{a-1} x_j (Q_b g)_{i+j}
+          \qquad(0\le i<c). \qedhere
+\]
+\end{proof}
+
+\section{Border rank at the threshold and for general shapes}\label{app:border}
+
+At each split of Lemma~\ref{lem:split} we subdivide an interval
+of copies. Three convolutions then test agreement across many moves.
+For Lemma~\ref{lem:border-seed} and Theorem~\ref{th:border-half}
+we adjust the proportions between roots to fit the two sides of
+the first input. We test the width only at the end. Almost all
+histories suffice below the threshold and a fraction $1/2-o(1)$
+suffices at it, accounting for the factor two. For
+Theorem~\ref{th:border} a polynomially small fraction per root suffices.
+
+We call the polynomial formula in Section~\ref*{sec:intro}
+a \emph{degeneration} from $R$ independent products to $T$.
+More generally we can start from any tensor and apply polynomial
+linear maps to its three legs. We give inconsistent choices higher
+powers of $u$ than consistent ones.
+
+\paragraph{Composition and fields.}
+For a direct sum, shift orders by multiplying one leg of each
+summand by a power of $u$ until the orders agree. To compose two
+degenerations, replace $u$ in the first by $u^q$ with $q$ larger
+than the desired order of the second. Then no higher term of the
+first affects the answer. We may interpolate over $F(v)$ in a
+second indeterminate $v$, even for finite $F$. At the end clear
+common denominators on each leg. The requested coefficient becomes
+$a(v)T$ with $a(v)\ne0$. Setting $u=v^q$ for $q$ larger than all
+coefficient degrees in $v$ gives $T$ up to an invertible scalar
+as the first nonzero coefficient over $F$.
+
+\subsection*{One interval for several moves}
+
+Use $V_i$ for the size of the dot between the two legs other than
+$i$, where $i\in\{X,Y,Z\}$. Consider $s$ successive moves on one
+root, with the moves and initial output fixed. A history $h$ gives
+the choices at all splits. At each split held on $i$, assign
+probabilities $\pi_l$ to the two labels $l=0,1$ (ordinary and
+exchanged) using the earlier history. Multiply the factors
+$\pi_l$ and $m_l/p$ along $h$ at these splits to get $\mu_i(h)$
+and $c_i(h)$, respectively, where $m_0=p+1$ and $m_1=1$.
+Write $\mu=\prod_i\mu_i$ and let
+\[
+                    G_i(h)=\log(c_i(h)/\mu_i(h))
+\]
+be the gain in bits on that pair. Each split contributes
+$\log(m_l/(p\pi_l))$, whose mean is $e/\ln 2$ by \eqnumref{eq:gain}.
+A skipped move contributes zero.
+Starting with the three dots, perform the splits by replacing the
+current size $V$ on the appropriate pair by $m_l\lfloor V/p\rfloor$.
+Write $W_i(h)$ for the final sizes.
+
+\begin{lemma}[Subdividing the copies]\label{lem:border-interval}
+Choose positive integers $H_i,L_i$ and set $P_i=H_i+L_i-1$.
+There are integers $N_i(h)$ with $|N_i(h)-H_i\mu_i(h)|\le s$.
+From $\prod_i P_i$ copies of the root and its three dots we can
+degenerate to the direct sum over any histories with
+$W_i(h)\ge N_i(h)>0$ for all $i$. Each history gives
+$\prod_i N_i(h)$ independent copies of its final root with dots of sizes
+\[
+                    V'_i=L_i\lfloor W_i(h)/N_i(h)\rfloor .
+\]
+\end{lemma}
+\begin{proof}
+Start with the integer interval $[0,H_i)$ for each $i$. At a
+split held on $i$, subdivide its interval in proportions
+$\pi_0,\pi_1$ by rounding the cut down. The final interval
+$B_i(h)$ has size $N_i(h)$ as stated, since each cut adds at most
+one to the absolute error.
+
+By interpolation use the copies for three convolutions $x_i+y_i=z_i$
+of lengths $H_i,L_i$, with $x_i$ on leg $i$ and $y_i,z_i$ in
+fixed order on the other legs. On each leg sum the maps for all
+reports $(h,u_X,u_Y,u_Z)$ with $u_i\in B_i(h)$. A map follows
+the indicated splits and uses $x_i=u_i$ on leg $i$. On the other
+two legs cut the dot of size $W_i(h)$ into $N_i(h)$ equal pieces,
+discarding the remainder, and use the piece indexed by $u_i$.
+Keep $y_i$ on one leg and $z_i-u_i$ on the other when it is in
+$[0,L_i)$. For matching reports these are the desired maps.
+
+We force agreement by integer weights, in chronological order.
+At each split first use the input reader's label minus the output
+reader's label. At a first disagreement this is positive or the
+block vanishes by triangularity. If the readers agree on $j$
+and the held leg reports $v$, let $b$ be the current cut. Next
+use the sum
+\[
+ \underbrace{v(2x_i-2b+1)}_{i}
+ +\underbrace{j(2b-1+2y_i)}_{y_i\text{ leg}}
+ -\underbrace{2jz_i}_{z_i\text{ leg}}
+       =(j-v)(2b-1-2x_i).
+\]
+Each contribution uses the local report. On a common prefix the
+held coordinate lies on its reported side of the cut, so this is
+positive for $j\ne v$ and zero otherwise. The three convolutions
+are separate from the dots used in the splits. Hence a zero block
+at a first disagreement stays zero under the later maps.
+
+Once the histories agree, the two readers on each pair must
+agree on $u_i$ by the disjoint pieces of $W_i(h)$. Now use
+\[
+             x_i^2+(u_i^2+2u_i y_i)-2u_i z_i=(x_i-u_i)^2
+\]
+to check the last equalities $x_i=u_i$.
+All matches occur once. Combining the weights in a sufficiently
+large base with earlier tests more significant, and shifting each
+leg by a constant to make its exponents nonnegative, gives the
+claimed degeneration.
+\end{proof}
+
+\subsection*{Counting copies through several groups}
+
+Divide the moves on root $j$ into $q_j$ consecutive groups
+with parameters fixed in advance. At a group boundary we pool
+copies with the same output and dot sizes. These determine the
+next moves and probabilities.
+
+\paragraph{Rounding a group.}
+Let $x$ be the log scale and $\ell=\log x$. Take $F_0=2^{10\ell}$.
+Use Lemma~\ref{lem:border-interval} on each group, writing
+$P=\prod_i P_i$ for the bundle size. There are $x^{O(1)}$ moves
+with $p=x^{O(1)}$, and each $H_i$ grows faster than any power of $x$.
+Require $V_i\ge H_i^2$ at entry. Keep only histories on which
+$\mu_i,c_i\ge H_i^{-1/4}$ throughout the group. Then
+$N_i=H_i\mu_i(1+O(1/F_0))$ and $W_i=V_i c_i(1+O(1/F_0))$.
+Indeed each ideal dot is at least $H_i^{7/4}$. While the actual
+size is at least half the ideal size, the relative loss per floor
+is at most $2p/H_i^{7/4}$. Summing verifies this premise inductively.
+The final division by $N_i\le H_i$ also has negligible relative loss.
+
+Round each $V'_i$ down to the nearest grid point
+$\lfloor2^{k/F_0}\rfloor$, $k\in\mathbb Z$. Its log increment is
+\begin{equation}\label{eq:area-increment}
+             G_i+\log(L_i/H_i)+O(1/F_0).
+\end{equation}
+Each bundle gives $\prod_i N_i\ge\lambda P\mu(h)$ copies on
+history $h$, where $\lambda=(1-O(1/F_0))\prod_i(H_i/P_i)$.
+
+\paragraph{Pooling the copies.}
+There are $x^{O(1)}$ states since all log sizes will be $O(x)$.
+Start with $I$ copies. In a state with $I_v$ copies use
+all complete bundles of size $P$. If $\mu_{vw}$ is the probability
+of moving to state $w$ after the stated deletions, at least
+$\lambda(I_v-P)\mu_{vw}$ copies reach it from $v$. Thus any set
+of terminal states of probability $\alpha$ receives at least
+\begin{equation}\label{eq:border-return}
+         I\alpha\prod_{\rm groups}\lambda-q_j x^{O(1)}\max_{\rm groups} P
+\end{equation}
+copies. Indeed the sum of the positive shortfalls from the
+probabilistic counts increases by at most $x^{O(1)}P$ per group,
+since $\lambda\le1$ and the transition rows sum to at most one.
+
+\subsection*{Choosing the roots and groups}
+
+Create each root by interpolation on copies of the current dots.
+Starting with $w=\Theta(x)$ intervals available, while $w\ge w_*$
+take a root of $n=\lfloor w/2\rfloor$ dyadic intervals and replace
+$w$ by $w-n$. The stopping point $w_*$ will be at least $M_0\ell^2$.
+For a group starting after $s$ intervals across all roots take
+\[
+              J=\ell+\frac{\min(s,n)}{D_0\ell}
+\]
+intervals, shortening the last group as needed.
+
+There are $O(\ell)$ roots and $q=\sum_j q_j=O_{D_0}(\ell^2)$ groups in all.
+On the first root $s+D_0\ell^2$ grows by a factor at least
+$1+1/(D_0\ell)$ until the last group. Each later root starts
+with $s\ge n$ and takes $O_{D_0}(\ell)$ groups. For bundle sizes
+with $\log P=O(C_1\ell(J+\ell))$ this gives
+$\log P=O(C_1\ell^2+C_1n/D_0)\le n/2$ by choosing $D_0$ large
+after $C_1$ and $M_0$ large after $D_0$.
+
+\subsection*{Balancing the two sides}
+
+In Theorem~\ref{th:border-half} put $x=\log N$, $\rho=p_2/2$ and
+$h(t)=2t(1-t)$, so $\kappa=h(\rho)$. Fix $\delta>0$ with
+$2\delta\le\rho\le1-2\delta$. On entering a root with $\mm U V K$
+we adjust the next targets to the bits still needed for $U,V$.
+The time the output spends off $X$ controls the width $K$.
+Its law is independent of these adjustments.
+
+\begin{lemma}[Gains on one root]\label{lem:border-tail}
+Start with output $X$ on $n\le x$ dyadic intervals. Use the pairs
+of Lemma~\ref{lem:ordinary} with law $\pi^0$ and mesh
+$r$ a power of two in $[n,2n)$. Independently
+choose each second target $I$ with $\Pr(I=Y)=\sigma=1-\Pr(I=Z)$,
+where $\delta\le\sigma\le1-\delta$. Give a pair duration
+$a=-\log(1-t)$ and let $T$ be the total duration of pairs
+starting with output other than $X$.
+
+Write $G_Y,G_Z,G_X$ for the row, contraction and column gains in
+bits and $e=G_Z-\sigma n$. Then $G_Y+G_Z=n$. Except with probability
+$O(x^{-5})$,
+\[
+ |e|+|T-n/2|=O(\sqrt{n\ell}),\qquad
+ G_X+(2\sigma-1)e=h(\sigma)T+O(\ell).
+\]
+On the same event each gain on every prefix of $j$ dyadic intervals
+is at least $cj-O(\ell)$ for some $c>0$ depending only on $\delta$.
+\end{lemma}
+\begin{proof}
+We have $\sum a=n$ and $\sum a^2=O(n/r+1)=O(1)$ since each
+large dyadic interval contributes $O(1/r)$ to the latter sum
+and the unit steps contribute $O(\sum_{L\ge2}L^{-2})$.
+Toss independent coins with probabilities $A_t,B_t$ of
+\eqnumref{eq:ordinary} to reset the output to $X$ on the first move
+and to $I$ on the second. A reset on a skipped move has no effect.
+
+For output $m$ between the moves, Lemma~\ref{lem:ordinary} gives
+$\Delta G_Y+\Delta G_Z=a$ and the following table.
+\[
+ \begin{array}{c|cc}
+ m & \Delta G_Z/a & \Delta G_X/a\\ \hline
+ X &[I=Y]&0\\
+ Y &1 &[I=Z]\\
+ Z &0 &[I=Y]
+ \end{array}
+\]
+Given the past and $m$, the target still has its original law.
+Thus the conditional means of $\Delta e=\Delta G_Z-\sigma a$
+and $\Delta G_X+(2\sigma-1)\Delta e$ are $a f(m)$ and
+$ah(\sigma)[m\ne X]$ with $(f(X),f(Y),f(Z))=(0,1-\sigma,-\sigma)$.
+
+For martingale differences bounded in absolute value by $b_i$,
+convexity bounds their conditional exponential moments at $s$ by
+$\cosh(sb_i)\le\exp(s^2b_i^2/2)$. Multiplying and optimizing gives
+two-sided tail $2\exp(-u^2/(2\sum b_i^2))$ at distance $u$.
+Here $b_i=O(a)$, so the centered increments sum to $O(\sqrt\ell)$ except with probability $O(x^{-6})$.
+Replacing $m$ in the means by the output before the pair costs
+$O(\sum a R)$, with $R$ the first reset indicator. This sum is
+$O(\ell)$ with the same exception since its exponential moment
+at one is bounded by $\exp(\sum A_t(\exp(a)-1))=O(1)$.
+This proves the identity for the corrected width gain.
+
+A pair has no reset with probability $1-t=2^{-a}$. Its last reset
+is on the first or second move with probabilities $t/2$ each.
+Cut after each pair with a reset. Given the cuts, the initial run
+has label $X$ and later runs have independent labels with law
+$(1/2,\sigma/2,(1-\sigma)/2)$ on $X,Y,Z$. This law gives $f$ mean
+zero. Each dyadic interval independently contains a reset with
+probability $1/2$, so the initial run has mean duration at most two.
+Thus on a prefix of $j$ intervals the means of $(G_Y,G_Z,G_X,T)$ are
+\[
+       j(1-\sigma,\sigma,h(\sigma)/2,1/2)+O(1).
+\]
+Expose one interval at a time. The martingale of conditional
+expectations has bounded increments. The current interval contributes
+$O(1)$ and two outputs coupled by the same future choices agree
+after the next reset, at most two intervals away in expectation.
+The preceding tail bound gives deviations $O(\sqrt{j\ell})$
+simultaneously by a union bound. This gives both remaining estimates.
+\end{proof}
+
+\paragraph{Choosing the next proportion.}
+Start with copies of the panel $\mm{2^d}{2^d}{2^{\theta d}}$
+of Lemma~\ref{lem:panel-seed}, with $d=A\ell^3$ for an integer $A$.
+Use the group sizes chosen above. The remaining
+log area starts at $w=2x-2d$ and we stop below $w_*=M_0\ell^3$.
+Each group adds an extra $\log F_0$ bits to both sides. Let $b$
+be the accumulated shift, at most $B\ell^3$ for some $B$ depending
+on $D_0$. For each entering shape $\mm U V K$ choose
+the targets of the next root by Lemma~\ref{lem:border-tail} with
+\[
+              \sigma=\frac{p_2x-\log V+b}{w},
+\]
+clipped to $[\delta,1-\delta]$. Sample independent lists by root
+number and entering shape. The list fixes all lengths by adding the
+decreases backwards from one on each leg. Interpolation uses $2^n$
+copies since the output $X$ starts at that size. Keep the entering
+shape as a tag when pooling inside the root. At the end all lengths
+are one and equal shapes can merge freely.
+
+In each group use
+\[
+ H_i=H=2^{C_1\ell(J+\ell)},\qquad
+ L_X=H/F_0,\qquad L_Y=L_Z=HF_0 .
+\]
+By~\eqnumref{eq:area-increment}, $(\log U,\log V,\log K)$ increases by
+$(G_Y,G_Z,G_X)+(1,1,-1)\log F_0+O(1/F_0)$ per group.
+
+\paragraph{Checking the sizes.}
+Follow a random history, ignoring incomplete bundles. If a local
+size or probability test fails, mark the history as lost and continue
+for analysis with the displayed increments without rounding and
+fresh target lists on later roots. Lemma~\ref{lem:border-tail}
+applies conditionally at each entry. Also each group has at most
+$C_2(J+\ell)$ exchanges except with probability $O(x^{-6})$ for
+large $C_2$. Indeed the reset count has exponential moment at one
+at most $\exp(2(\exp(1)-1)J\ln2)$ since $\sum t\le J\ln2$.
+Together with Lemma~\ref{lem:border-tail} these estimates fail
+with probability $O(x^{-3})$ in all.
+
+Ordinary choices cost $O(t)$ in $-\log\mu_i$ and never decrease
+$c_i$. Each exchange costs $O(\ell)$ in both negative logs since
+$p=O(r)$. Thus $\mu_i,c_i\ge H^{-1/4}$ throughout for large $C_1$.
+At every group entry the three log sizes are at least
+\[
+   \theta d-1+cs-b-O(\ell^2)\ \ge\ 2\log H
+\]
+by the prefix estimates over $O(\ell)$ roots. Indeed
+$2\log H=O(C_1\ell^2+C_1s/D_0)$. Take $D_0$ large after $C_1,c^{-1}$,
+then $A$ large after $B,\theta^{-1}$. This verifies the rounding
+estimates inductively. All log sizes stay $O(x)$.
+
+\paragraph{The cost of adjusting the sides.}
+The two deficits $p_1x-\log U+b$ and $p_2x-\log V+b$ sum to
+$w+O(q/F_0)$ since $G_Y+G_Z=n$. At the next boundary $w'=w-n$
+the new fraction before clipping is
+\[
+       \sigma'=\sigma-e/w'+O(q/(F_0w')) .
+\]
+Initially $\sigma=\rho+O(d/x)$. Each change is $O(\sqrt{\ell/w})$.
+Summing the geometric series gives $|\sigma-\rho|=O(\sqrt{\ell/w})=o(1)$
+at each boundary. Hence clipping never acts on these histories.
+At termination $w_*/2\le w<w_*$, so both $\log U-p_1x$ and
+$\log V-p_2x$ are at most $-c'\ell^3$ for some $c'>0$ by taking
+$M_0$ large after $B,\delta^{-1}$.
+
+Write $z=\sigma-\rho$. Expanding $h(\sigma)$ in
+Lemma~\ref{lem:border-tail} cancels the terms linear in $nz$,
+\[
+ \begin{aligned}
+ G_X+(2\rho-1)(G_Z-\rho n)
+ &=\kappa T+(h(\sigma)-\kappa)(T-n/2)\\
+ &\quad{}-nz^2-2ze+O(\ell)=\kappa T+O(\ell).
+ \end{aligned}
+\]
+Over all roots $S=\sum n=2x-O(\ell^3)$ and $\sum G_Z=p_2x-O(\ell^3)$
+by the final deficits. Thus $\sum(G_Z-\rho n)=O(\ell^3)$.
+Writing $T_*=\sum T$, we have proved
+\begin{equation}\label{eq:border-step}
+                  \log K\ge\kappa T_*-O(\ell^3).
+\end{equation}
+
+\paragraph{From probability to area.}
+Suppose that with probability at least $\alpha\ge1/3$ a history
+passes the local tests, meets both final side bounds and has the
+requested width. Fix all target lists by averaging, retaining this
+probability under the reset coins. The lists are fixed before
+interpolation. Each new list acts on its own summands after the
+preceding root ends. Dummy resets on skips need no implementation.
+
+Use $I_0=(1+C_3/x)N^2\,2^{-2d}/\alpha$ initial panels.
+Measure counts at each stage in units of
+\[
+             I_*=I_0\,2^{-\sum_{\rm entered}n-2b},
+\]
+charging each root at entry. As in~\eqnumref{eq:border-return}, sum
+the positive shortfalls of these normalized counts from the state
+probabilities. At a root entry rounding down after division by $2^n$
+adds at most $x^{O(1)}/I_{*,\rm out}$ since even with tags there are
+only $x^{O(1)}$ states. In a group $\lambda=(1-O(1/F_0))F_0^{-2}$,
+so the increase is at most $O(1/F_0)+x^{O(1)}P/I_{*,\rm in}$.
+Indeed the probability rows sum to at most one and the multiplicative
+loss applies to total mass at most one.
+
+During the root $\log I_*\ge w-n-2b\ge n-2B\ell^3$ and $\log P\le n/2$.
+Increasing $M_0$ makes the total floor loss $2^{-\Omega(\ell^3)}$,
+and $q/F_0=o(1/x)$. Keep the terminal states meeting the side and
+width tests. Each has $\log(U_jV_j)=2d+S+2b+O(q/F_0)$, hence their
+counts $I_j$ satisfy
+\begin{equation}\label{eq:area-share}
+        \sum_j I_j U_jV_j\ge(\alpha-o(1/x)) I_0\,2^{2d}.
+\end{equation}
+
+Crop to the requested width. Put $M=N^{p_1}$ and $P'=N^{p_2}$.
+Each strip of height $U_j$ uses at most $P'/V_j+1$ products,
+adding across contraction blocks. The total
+height times $P'$ is at least
+\[
+       \sum_j I_j U_jV_j(1-V_j/P')-P'\sum_j U_j\ \ge\ MP' .
+\]
+Indeed $U_j/M,V_j/P'\le2^{-c'\ell^3}$ and~\eqnumref{eq:area-share}
+gives enough slack for large $C_3$. Share the right input across
+strips and crop to $M$ rows. Lemma~\ref{lem:panel-seed} charges
+at most $(1+O(1/x))N^2/\alpha$ terms for the initial panels.
+
+\subsection*{The width test below and at the threshold}
+
+\borderseed*
+\begin{proof}
+The cuts in Lemma~\ref{lem:border-tail} depend only on the reset
+coins. In every root a noninitial run contributes its duration to
+$T_*$ exactly when the preceding cut pair last reset on the second
+move. The root lengths and meshes were fixed in advance. Hence $T_*$
+is a function of the coins alone, even as the proportions change.
+
+We have $\mathbb E T_*=S/2+O(\ell)=x-O(\ell^3)$.
+The bounded differences argument of Lemma~\ref{lem:border-tail}
+applies over all $S$ intervals since root boundaries only shorten
+the time to agreement. By~\eqnumref{eq:border-step}, log width
+$\kappa x-u$ costs $(1+o(1))N^2$ terms whenever $u/\sqrt x\to\infty$.
+Indeed the lower tail for $T_*$ is at most $\exp(-\Omega(u^2/x))$.
+
+For any fixed $a\ge1$, a deficit $u=C_a\sqrt{x\ell}$ even gives
+$(1+O_a(x^{-a}))N^2$ terms uniformly in $\rho$. Use $x^a$ in place
+of $x$ in $F_0$ and Lemma~\ref{lem:border-tail}, enlarge $C_2$ to
+make the exchange tail $O(x^{-6a})$, and use slack $C_3/x^a$ in
+$I_0$. The grid still has polynomial size, $q/F_0=o(x^{-a})$
+and large $C_a$ gives $\alpha=1-O(x^{-a})$.
+
+Take $N=b$ and $\rho=1/2$. Interpolating at $1,v,v^2,\ldots$
+over $F(v)$ bounds all degrees in terms of $b$ alone.
+\end{proof}
+
+\borderrankthreshold*
+\begin{proof}
+Condition only on the cuts in all roots, before the side and size
+tests. The noninitial runs contribute their durations to $T_*$
+according to independent fair bits. Thus $T_*$ is symmetric about
+$(S-D)/2$, where $D$ is the sum of initial run durations.
+Each initial duration has tail at most $2^{-j}$ at integer $j$,
+so $D=O(\ell^2)$ except with probability $O(x^{-3})$.
+
+Group the dyadic intervals of the first root into disjoint triples.
+With probability $1/8$ the first and third intervals contain a reset
+and the middle one does not. By independence and Chebyshev's
+inequality, except with probability $O(1/x)$ we get $k=\Omega(x)$
+distinct noninitial runs of duration at least one.
+
+Fix the other bits. The subsets of these $k$ runs giving a sum
+in any half-open unit interval form an antichain. Let $B_k$ be the
+largest binomial coefficient of order $k$. A random permutation has
+at most one such prefix, and each subset is a prefix with probability
+at least $1/B_k$. Thus the interval has mass at most
+$B_k/2^k=O(1/\sqrt x)$.
+
+For $0\le u=o(\sqrt x)$ move from the center $x-O(\ell^3)$ to
+$x+C(\ell^3+u)$. This costs $O((\ell^3+u)/\sqrt x)$ in probability.
+For large $C$, \eqnumref{eq:border-step} gives at least
+$N^\kappa 2^u$ columns there. Subtracting the failure
+probabilities gives $\alpha=1/2-O((\ell^3+u)/\sqrt x)$.
+Taking $u=0$ proves the theorem. For bounded $x$ multiply directly.
+\end{proof}
+
+This completes the proofs of Theorems~\ref{th:fixed} and~\ref{th:border-half}.
+
+\subsection*{Simultaneous gains on all three pairs}
+
+For Theorem~\ref{th:border} we return to the copy count~\eqnumref{eq:border-return}
+and seek all three gains at once. For a probability vector $z$ on
+the three legs set $g_i=4z_jz_k$ for $\{i,j,k\}=\{X,Y,Z\}$.
+As before, $x$ is a large log size.
+One root will cost $n+O(\ell)$ bits of log rank. We will choose a
+schedule so that all three gains are within a constant of $g_i n$
+on an inverse polynomial fraction of histories.
+
+Take an integer $\ell^2\le n\le x$ and put $r=2^{100\ell}$.
+Decrease $D$ of Appendix~\ref*{app:splitting} from $r2^n$ to $r$
+in $n$ dyadic intervals of $r$ equal steps each. Then
+$t=h/D\in[1/(2r),1/r]$ and $p=1/t-1$ is integral. Any sequence
+of target legs works. Choose positive final lengths summing to
+$r+1$ and add the decrements backwards. The root takes at most
+$r2^n$ terms by interpolation. Restrict its remainder to a scalar
+at the end. At each split exchange with probability $t$.
+With $a=-\log(1-t)$ the gain is $2a$ on an ordinary outcome
+and $a$ on an exchange.
+
+\begin{lemma}\label{lem:border-gains}
+Partition the $n$ intervals into consecutive groups in advance.
+There is a schedule and a starting output for which the following
+hold together with probability at least $x^{-20}$. For every $i$,
+\begin{itemize}
+\item the total gain is $g_i n+O(1)$,
+\item on every group of $J$ intervals both the gain and the
+number of exchanges on the pair are $O(g_i J+\ell)$,
+\item on every prefix of $s$ intervals ending at a group boundary
+the gain is at least $c_0 g_i s-O(\ell)$ for an absolute $c_0>0$.
+\end{itemize}
+All constants are absolute.
+\end{lemma}
+\begin{proof}
+Choose the starting output and every target independently with
+law $z$. Toss a coin of success probability $t$ even on a skip.
+On success set the output to the target. This gives exactly the
+required law since resetting on a skip changes nothing.
+
+\paragraph{Time spent at each output.}
+Give each step time $d=-\ln(1-t)$ for total time $T=n\ln2$.
+Take a Poisson process of rate one on $[0,T]$, refreshing the
+output to an independent sample from $z$ at each point. A step
+has a point with probability $1-e^{-d}=t$. In that case take its
+last sample as the target and count a success. Otherwise take an
+independent target. The outputs agree at all step boundaries.
+
+Let $U_j$ be the time spent at $j$. Except with probability
+$O(x^{-80})$ the total gains satisfy
+\[
+               G_i=\frac{2}{\ln2}(z_j U_k+z_k U_j)+O(1).
+\]
+Indeed there are at most $10x$ points except with exponentially
+small probability. Replacing occupation on each step by its
+starting value and counting $2a$ even on an exchange costs
+$O(x/r)$ in total. Given the past, the chance of a split on $jk$
+is $z_j$ if the output is $k$, $z_k$ if it is $j$, and zero
+otherwise. Subtracting these probabilities from the indicators
+and summing with weights $d$ gives a martingale sum of variance
+at most $\sum d^2=O(x/r)$. Apply Chebyshev's inequality.
+
+To obtain $U_j=z_jT+O(1)$ simultaneously, condition on any
+number $m\in[T/2,2T]$ of points, a range of probability $1-o(1)$.
+The points are independent uniform samples before sorting, so
+their $m+1$ spacings are exchangeable, independently of their labels.
+Order the three labels with a most likely one last. Require the
+initial label to be this last one, at cost a factor of at most three.
+
+Divide $[0,T]$ into three intervals of lengths $z_jT$ in this order.
+The counts of points in the intervals and the counts of the $m$
+new labels are independent with the same law. Call the points good
+if each internal boundary is within ten units of the preceding point
+or zero. The probability of this event is
+at least $1-2e^{-5}$, since each interval of length ten misses
+all points with probability at most $e^{-10m/T}$.
+Writing $q_a$ for the probability of good points with count vector $a$,
+the probability of good points and matching counts is at least
+$\sum_a q_a^2=\Omega(m^{-2})$ by Cauchy--Schwarz since there
+are $O(m^2)$ count vectors.
+
+To compute the law of the occupation times we may first
+put the labels in order and then sample the spacings. On a good match
+the first two cumulative durations end at the last points up to the
+corresponding boundaries, or at zero. The extra spacing belongs to the
+last label. Thus all three durations are correct to $O(1)$,
+even when some $z_j$ vanish.
+
+\paragraph{Controlling every group.}
+On a group of $J$ intervals the number of successful tosses is
+between $cJ-C\ell$ and $C(J+\ell)$ except with probability
+$O(x^{-60})$, by Chernoff's bound since $\sum t=\Theta(J)$.
+Conditional on success positions the output at entry and the
+successive new outputs are independent samples from $z$. An
+exchange on $jk$ is a consecutive pair $j,k$ in either order,
+of probability $2z_jz_k$. These events are independent within
+each parity. Another Chernoff bound therefore puts the exchange
+count $E_i$ between $c g_i J-C\ell$ and $C(g_i J+\ell)$, with
+the same failure estimate after adjusting the constants.
+
+Write $A_i$ for the sum of $t$ over the splits on $jk$.
+For $\lambda=\pm1$,
+\[
+             \mathbb E\exp(\lambda E_i-(e^\lambda-1)A_i)\le1
+\]
+by conditioning on each target before its toss. Thus $A_i$ is
+between $c E_i-C\ell$ and $C(E_i+\ell)$ with the same probability
+bound, and the gain is between constant multiples of $A_i$.
+The argument applies also to each whole prefix. A union bound
+leaves probability at least $x^{-20}$ for all requirements.
+Fix the schedule and initial output by averaging.
+\end{proof}
+
+\subsection*{From the three gains to the border rank of any shape}
+
+For $a,b,c>0$ put $\tau=ab/(a+b)$. The rectangular exponent satisfies
+\[
+ \omega(a,b,c)\le
+ \frac{abc}{4}\left(\frac1a+\frac1b+\frac1c\right)^2
+ =(a+b)\left(1+\frac{(c-\tau)^2}{4\tau c}\right).
+\]
+Indeed, for $a\ge b\ge c$ the inequality is an equality when
+$c\ge\tau$, and $\omega(a,b,c)=a+b$ when $c<\tau$
+\cite[Thm.~1.2]{amanov-vandenberg-zuiddam-2026-polynomial-matmul}
+\cite[Thm.~1]{vassilevska-williams-2026-sharp-rectangular}.
+The middle expression is symmetric, so the bound holds in every order.
+For $c=0$ take $\omega(a,b,0)=a+b$.
+
+\borderrankshapes*
+\begin{proof}
+For bounded $b$ ordinary multiplication suffices. If $a>b^2$,
+tile the longest side at length $2^{b^2}$. The
+log number of tiles is at most $a-b^2+O(1)$, and the exponent
+on a tile is at most $\omega(b^2+1,b,b)=b^2+b+O(1)$.
+Thus assume $a\le b^2$. Pad $c$ to $c'=\max(c,ab/(a+b))$
+and let $x=\omega(a,b,c)$. We have $\ell=O(\log b)$.
+Take $z$ proportional to $(1/c',1/a,1/b)$. Since
+$x=(abc'/4)(1/a+1/b+1/c')^2$, we have $(g_X,g_Y,g_Z)x=(c',a,b)$.
+
+\paragraph{One root.}
+Apply the copy count~\eqnumref{eq:border-return} to the groups of
+Lemma~\ref{lem:border-gains}. For a group of $J$ intervals take
+$H_i=L_i=2^{K\ell(g_iJ+\ell)}$ with $K$ large. Keep histories meeting the group upper bounds.
+Ordinary choices cost at most their gain in $-\log\mu_i$ and
+never decrease $c_i$. Each exchange costs $O(\ell)$ bits in
+both estimates. Thus $\mu_i,c_i\ge H_i^{-1/4}$ on every prefix.
+By \eqnumref{eq:area-increment} each log increment is $G_i\pm 2$,
+and $\lambda$ is bounded below by an absolute $\gamma>0$.
+
+Each group gains at most $2J$ bits, so all log sizes stay $O(x)$.
+Assuming $V_i\ge H_i^2$ at group entry, \eqnumref{eq:border-return}
+on root $j$ with $I$ copies gives at least
+\[
+          \gamma^{q_j} x^{-20}I-q_j x^{O(1)}\max_{\rm groups}P
+\]
+copies with log increments $\lfloor g_i n-C_1-2q_j\rfloor$.
+Here $C_1$ covers the error in Lemma~\ref{lem:border-gains}.
+Keep all terminal states meeting these bounds, crop their dots
+and restrict the remaining root to a scalar.
+
+\paragraph{All roots.}
+Use the same roots and groups from $w=x$
+down to $w<M\ell^2$. Choose $D_0$ large after $K$, then $M$
+large after $D_0$, so $\log P\le n/2$.
+Start each dot with $K_0\ell^2$ bits. On the event of
+Lemma~\ref{lem:border-gains}, summing over completed roots and
+the current prefix gives, at every group entry,
+\[
+ \log V_i\ge K_0\ell^2+c_0 g_i s-O(\ell^2)\ge 2\log H_i.
+\]
+Indeed $c_0\le1$ and $2\log H_i=O(K\ell^2+K g_i s/D_0)$,
+so take $D_0$ and then $K_0$ large. Since $w<M\ell^2$ at the end,
+the initial dots and completed roots give at least $g_i x$ bits.
+
+Begin with $2^{x+K_1\ell^2}$ copies of the initial dots.
+Interpolation at root entry costs $n+100\ell$ bits of multiplicity.
+If $I\ge2^n$ copies remain, we recover at least
+$\gamma^{q_j}x^{-20}I/2$ since $\log P\le n/2$ and $q_j\le q$.
+Beyond $\sum n$ the total cost is $O(\ell^2+\sum_j q_j)=O(\ell^2)$
+bits. Thus large $K_1$ ensures $I\ge2^n$ at each use and leaves
+a final copy. Ordinary multiplication for the initial dots adds
+$3K_0\ell^2$ bits of log rank. Crop to the requested dimensions.
+\end{proof}
+
+\section{Work and product counts in terms of the gap}\label{app:sharp}
+
+Theorems~\ref{th:scalar} and~\ref{th:rank} quantify the dependence on
+the gap below the threshold and allow unequal sides. We construct
+a short list over the integers in Appendices~\ref*{app:gains}--\ref*{sec:base} and
+prove both bounds in Appendix~\ref*{app:transfer}.
+
+For $0<\rho<1$ normalize the first input to area
+$N^2$ by taking
+\[
+ p_1=2(1-\rho),\qquad p_2=2\rho,\qquad
+ \kappa=p_1p_2/2=2\rho(1-\rho).
+\]
+For a square first input $\rho=\kappa=1/2$. The estimates are
+uniform on compact subintervals of $(0,1)$.
+
+\begin{restatable}[Work below the threshold]{theorem}{gapwork}\label{th:scalar}
+Over every field and for $N\ge2$, $0<\delta\le\kappa$, the product
+$\mm{N^{p_1}}{N^{p_2}}{N^{\kappa-\delta}}$ takes at most
+$C_\delta N^2$ operations, where
+$C_\delta=\exp\bigl(O(\delta^{-3/2}\log(1/\delta))\bigr)$.
+\end{restatable}
+
+\begin{restatable}[Products in the same circuit]{theorem}{gapproducts}\label{th:rank}
+The circuit in Theorem~\ref{th:scalar} uses at most
+$N^2(1+C_\delta N^{-\lambda_\delta})$ bilinear products with
+$\lambda_\delta=\delta^3/K_2$ for a constant $K_2>0$.
+\end{restatable}
+
+Thus $N^2(1+N^{-\lambda_\delta/2})$ products suffice once
+\[
+                  \log N\ge K_1\delta^{-9/2}\log(1/\delta)
+\]
+for a suitable $K_1$.
+
+For fixed $a,b>0$ replace $N$ by $N^{(a+b)/2}$ and put
+$\rho=b/(a+b)$. The threshold is then $\tau=ab/(a+b)$.
+For $0\le\beta<\tau$ set $\delta=\tau-\beta$. Applying the two theorems with
+normalized gap $2\delta/(a+b)$ gives $O_\delta(N^{a+b})$ work and
+\[
+ N^{a+b}(1+O_\delta(N^{-\lambda_\delta}))\quad\text{products},
+ \qquad \lambda_\delta=\frac{4\delta^3}{(a+b)^2K_2}.
+\]
+
+\section{Balancing the gains on the three indices}\label{app:gains}
+
+Lemma~\ref{lem:balance} schedules the splits on the mesh of
+Appendix~\ref*{app:splitting}. Lemma~\ref{lem:harmonic} computes
+the resulting gains for the unequal sides of Theorem~\ref{th:scalar}.
+We use the following parameters through Appendix~\ref*{app:transfer}.
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+$n,\ \ell=\log n$ & $n$ dyadic intervals per root, initial output length $2^n$\\
+$\sqrt n\le r<2\sqrt n$ & Steps per large interval, a power of two\\
+$\sigma=r\ell,\ \Phi=n\sigma$ & Group length limit and lower bound on $d$\\
+$\Phi\le d\le n^5$ & $2d$ roots per factor\\
+$q\ge\Phi$ & Size parameter for the tensor power\\
+$t$ & Step fraction $h/L$ here, tensor power in Appendices~\ref*{app:map} and~\ref*{sec:base}
+\end{tabular}
+\end{center}
+With output $k$ and target $j\ne k$ we credit~\eqnumref{eq:gain}
+to $jk$. Thus $g_{XZ},g_{XY},g_{YZ}$ measure row, contraction and
+column gains in natural logs. Appendix~\ref*{app:border} tracks these
+indices in bits as $G_Y,G_Z,G_X$.
+
+After decreasing $X$, we decrease $Y$ or $Z$. Their frequencies
+control the two sides. The width grows when the other leg is the
+output. We seek proportions $(1-\rho,\rho,\rho(1-\rho))$,
+or $(1/2,1/2,1/4)$ in the square case. Appendix~\ref*{app:curved}
+uses the same rule on three legs.
+
+\begin{lemma}[Balancing the choices]\label{lem:balance}
+Let $z$ be a probability vector on two or three legs.
+Take steps $0<t\le1/2$ satisfying \eqnumref{eq:mesh} with
+$S=-\ln(1-t)$ and every earlier step at most $2t$. Start at $v=z$.
+At each step one can choose a unit coordinate vector $I$ and
+update $v'=(1-t)v+tI$ so that, for $j\ne k$ and
+$B_{jk}=I_jv_k+I_kv_j$ evaluated before the update,
+\begin{equation}\label{eq:balance}
+ \sum S I=z n\ln2+O(1),\qquad
+ \sum t B_{jk}=2z_jz_k n\ln2+O(1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $h=(v+v')/2$ and $W=t/(1-t/2)$, so $v'-v=W(I-h)$
+and $W=S+O(t^3)$. Track the sums $D=\sum W(I-z)$ and $H=\sum W(h-z)$.
+
+Choose $I$ at a smallest coordinate of $D$. It starts nonpositive
+and ends at most $W$. The others cannot increase. All earlier
+weights are $O(t)$ and the coordinates sum to zero, so $D=O(t)$.
+This proves the first estimate since $\sum t^3=O(1)$.
+
+By telescoping, $v-z=D-H$. Substitute at both endpoints in
+$H'-H=W(h-z)$ to get $H'=(1-t)H+t(D+D')/2$. Thus $H$ averages
+past values of $D$, all $O(t)$ since earlier steps are at most $2t$.
+Hence $h-z=O(t)$.
+
+Since $I_j I_k=0$,
+\[
+ t B_{jk}=W(I_jh_k+I_kh_j)
+         =2W h_jh_k+v'_jv'_k-v_jv_k .
+\]
+The last two terms telescope. Expanding $h_jh_k$ around $z$,
+the weighted linear terms sum to $z_jH_k+z_kH_j=O(1)$ and the
+quadratic term costs $O(\sum t^3)=O(1)$.
+\end{proof}
+
+\begin{lemma}[Gains on all three pairs]\label{lem:harmonic}
+Start $d_0$ roots with output $X$. Choose the second target of
+each pair by Lemma~\ref{lem:balance} with $z=(\rho,1-\rho)$ on
+$Y,Z$. Round the counts for $\pi^0$ as in Appendix~\ref*{app:splitting}.
+Then the sums of $se$ from \eqnumref{eq:gain} on $XZ,XY,YZ$ are
+\begin{equation}\label{eq:batch-gains}
+        d_0 n\ln2\,(1-\rho,\ \rho,\ \rho(1-\rho))+O(d_0+nr).
+\end{equation}
+\end{lemma}
+\begin{proof}
+First use fractional counts. On the first move the fraction $A_t$
+of Lemma~\ref{lem:ordinary} resets the output to $X$, and on the
+second the fraction $B_t$ resets it to $I$. This also works on
+skips. Since $(1-B_t)A_t=B_t=t/2$, the ideal proportions
+$(1/2,v/2)$ become $(1/2,v'/2)$.
+
+An active first move earns $(1-A_t)S=t+O(t^3)$ and an active
+second move earns $S$. Hence the gains per root in a pair are
+\begin{align*}
+ g_{XY}&= I_Y S+\tfrac12(v_Y-I_Y)(1-A_t)S
+          = I_Y S-\tfrac12(v'_Y-v_Y)+O(t^3),\\
+ g_{YZ}&=\tfrac12(1-A_t)S B_{YZ}=\tfrac12t B_{YZ}+O(t^3).
+\end{align*}
+Use symmetry for $XZ$ and sum by \eqnumref{eq:balance}, since the
+differences telescope and $\sum t^3=O(1)$.
+
+Let $\mathcal E$ be the $\ell_1$ distance of the output counts
+from $d_0$ times the ideal proportions. Initially $\mathcal E\le2d_0$.
+Rounding adds $O(1)$ per pair, so
+$\mathcal E'\le(1-t)\mathcal E+O(1)$.
+Thus the error in gains is $O(\sum t(\mathcal E+1))=O(d_0+nr)$
+by telescoping.
+\end{proof}
+
+\section{Packing batches into independent matrix products}\label{app:formula}
+
+Lemma~\ref{lem:pack} turns the gains of Lemma~\ref{lem:harmonic}
+into independent matrix products. The difficulty is to make all
+three legs agree on the exchanges. Lemma~\ref{lem:digits} tests
+one batch at a time. Longer groups save copies, while shorter
+blocks free dots sooner.
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+Unit & Scope & Purpose\\ \hline
+Run & Some roots, start to finish & Supply dots to the next run\\
+Group & Up to $\sigma$ dyadic intervals & Share convolutions\\
+Block & Up to $\ell^2$ intervals & Reuse dots at block exit\\
+Window & Up to $\ell$ intervals & Keep local matrices small\\
+Batch & One move and current output & Test one exchange set
+\end{tabular}
+\end{center}
+
+\subsection*{Matching the choices of the three legs}
+
+In a group of consecutive moves on fixed numbered roots,
+batch the moving roots by current output at each move.
+A \emph{history} chooses $s_1$ exchanges per batch. Rank the
+$M_s=\binom{s}{s_1}$ subsets of active roots from $0$ to $M_s-1$
+in lexicographic order. Earlier ranks determine which roots are
+active, but the counts alone determine batch sizes. Thus all
+$\prod M_s$ rank sequences work. Each leg chooses its own history.
+We must keep exactly the terms where all three agree.
+
+\paragraph{Matching one rank.}
+Suppose the held leg chooses rank $x$ and the readers agree on
+rank $h'$. To test $x=h'$ use a convolution $z=x+y$, giving
+$y,z$ to the two readers. On each term we have
+\begin{equation}\label{eq:squaretest}
+ x^2+((h')^2+2h'y)-2h'z=(x-h')^2 .
+\end{equation}
+Each leg knows one summand. We can sum over many such tests
+and keep exactly the matches. Use a separate copy for each
+triple of sums adding to zero and restrict each leg to its own sum
+\cite[Prop.~3.5]{amanov-vandenberg-zuiddam-2026-polynomial-matmul}
+\cite[Prop.~2.1]{lu-2026-polynomial-separation}.
+These tests use only the integer indices.
+On a match the readers share the new dot coordinate $y=z-h'$.
+
+\paragraph{Packing the ranks.}
+Testing a whole rank in \eqnumref{eq:squaretest} could cost too
+many copies since $M_s$ can be exponential in $s$. Write each
+rank in base $B-2$ with $B=2^w$, using the same number of digits
+for every rank of a batch. Add one to each digit to avoid $0$
+and $B-1$. For batches
+with the same held leg, pack the first digits together in one
+base-$B$ integer, the second digits in another, and so on.
+For instance, three successive lists of digits
+$(a,b),(c),(d,e)$ give $aB^2+cB+d$ and $bB+e$.
+
+At the first disagreement the earlier ranks give a common
+prefix in each packed integer. If the readers agree on the
+current rank, we can test up to $B$ digits together at a cost
+depending only on $B$, regardless of the later digits.
+
+\begin{lemma}[Testing packed digits]\label{lem:digits}
+Consider $j$ convolutions $z=x+y$ with $j\le B=2^w$. In each,
+the held leg knows $x$ and the two readers know $y$ and $z$,
+respectively. The base-$B$ digits of $x$ lie in $[1,B-2]$.
+At a specified position in each $x$ the readers supply a
+prefix and a digit $h'\in[1,B-2]$.
+
+There is a restriction using $2^{O(w)}$ copies with the following
+guarantee whenever both readers have the true prefixes and agree
+on their proposed digits. A term survives exactly once if all $j$
+proposals are correct and vanishes otherwise.
+\end{lemma}
+\begin{proof}
+For position $i$ in an $l$-digit integer with common prefix $k$,
+put $T=B^{l-i}$. The correct digit $v$ is the nearest integer to
+\[
+           a=\frac{x+1/2}{T}-Bk-\frac12=v+\varepsilon .
+\]
+Indeed the next digit lies in $[1,B-2]$,
+so $|\varepsilon|\le 1/2-1/B$. At the last digit $\varepsilon=0$.
+Test the excess squared distance of the proposal $h'$,
+\begin{equation}\label{eq:digit}
+ (a-h')^2-(a-v)^2=(v-h')^2+2(v-h')\varepsilon .
+\end{equation}
+It is zero on equality and at least $2/B$ otherwise. Since
+$z=x+y$, expanding the left side gives three terms, one per leg,
+\[
+ \underbrace{2av-v^2}_{x},\qquad
+ \underbrace{(h')^2+2h'(Bk+1/2+y/T)}_{y},\qquad
+ \underbrace{-2h'(z+1/2)/T}_{z}.
+\]
+The held leg reads $k$ from $x$. The readers need no lower digits
+of $x$. When $T=1$ and $k=0$, the excess distance is just the
+square in \eqnumref{eq:squaretest}.
+
+Sum over the digits on each leg, multiply each of the three
+sums by $2B$ and round down. On agreement the total is now
+$0,-1$ or $-2$, since rounding loses less than three. Otherwise
+the total before rounding lies in $[4,4jB^3]$, so the rounded
+total lies in $[1,4B^4]$. We can therefore use residues modulo
+$8B^4$ even if individual sums are large. Use one copy per
+triple of residues adding to $0,-1$ or $-2$
+modulo $8B^4$, restricting each leg to its residue. This takes
+$2^{O(w)}$ copies and every match occurs once.
+\end{proof}
+
+\subsection*{From packed ranks to a matrix product}
+
+Start with $2d$ roots of
+output length $R=2^n$ on $X$. Tensor them with
+$\D_A\otimes\mm UUU$, where $A=2^{2Kd\sigma\ell}$ and $U=2^{Kd}$
+for a large fixed integer $K$. We need to count both the dimensions
+we obtain and the loss on $X$. The latter controls the number of
+slots per input in Appendix~\ref*{app:map}.
+
+\begin{lemma}[Packing batches]\label{lem:pack}
+For large $n$ and integers $\Phi\le d\le n^5$ one can
+choose the root lengths and restrict
+this tensor to $\D_I\otimes\mm{C_1}{C_2}k$ with
+\[
+ \log I=2Kd\sigma\ell+O(d),\qquad
+ \log C_i=p_i nd+O(d),\qquad
+ \log k=\kappa nd+O(d).
+\]
+The loss on $X$ in bits satisfies
+$0\le\log(AU^2R^{2d}/(IC_1C_2))\le O(\Phi)$.
+
+For each auxiliary convolution of output length $P$ we assume
+evaluation and interpolation at some number $\widehat P$ of points
+with $P\le\widehat P\le\overline P=\lfloor(1+n^{-20})P\rfloor$.
+The returned dimensions are independent of these choices.
+\end{lemma}
+\begin{proof}
+First construct the three linear maps for one group. We will
+choose the group sizes to fit the available copies and dots.
+
+\paragraph{One convolution per packed integer.}
+Take $w=40\ell$ and $B=2^w$. The rank of a batch uses $j=\lceil\log_{B-2}M_s\rceil$
+digits, none for a forced choice. Since $j\le 2d\le 2n^5$,
+excluding the endpoints costs $O(j/B)$ bits, so
+$jw=\log M_s+O(\ell)$.
+
+For a packed integer with $l$ digits take $L=B^l$ and $L'=L\,2^{\pm20\ell}$,
+with the plus sign when $X$ reads. Form the convolution $z=x+y$
+with $0\le x<L$, $0\le y<L'$ and $P=L+L'-1$. Reserve $\overline P$
+copies, use $\widehat P$ of them and discard the rest. Thus the
+copy counts are fixed before we choose the transforms.
+Give $y$ to $X$ whenever it reads, so $X$ always has the longer
+input. The held leg inserts its integer at $x$. The reader at $z$ subtracts its own integer $H$
+and keeps $0\le z-H<L'$.
+
+\paragraph{Using the dots.}
+Within a group we work in blocks of consecutive moves. At the start of
+each block take a digit of size $p$ for every possible split on each
+pair across all roots. If the digits on a pair have product size $F$
+and the dot has size $V$, keep $F\lfloor V/F\rfloor$ positions.
+On label $l$ replace the digit by one of size $m_l$. Leave skipped
+digits unchanged. At block exit recombine the returned digits with
+the untouched quotient. The product of the replacement ratios
+depends only on the batch counts. Crop to a common size, specified
+below, to allow for rounding.
+
+\paragraph{Separating histories.}
+Apply Lemma~\ref{lem:digits} once per batch to the $j$ digits
+of its rank, since $j\le 2n^5\le B$.
+Reserve all convolutions and residue triples at group entry.
+For each history sort the children and crop the dots,
+then sum the embedding maps on each leg. At the first
+batch where three histories differ the active sets still agree.
+Unequal reader words give a zero block by triangularity and equal
+counts, preserved under all later maps. If the reader words
+agree, their common rank differs from the held rank. All higher
+digits agree, so \eqnumref{eq:digit} rejects.
+Equal histories pass every test and return the dots on $y=z-H$.
+
+\paragraph{Order of the maps.}
+For use in Appendices~\ref*{app:map} and~\ref*{app:curved},
+work backwards on each leg, transposing the map for the output.
+Undo sorting and cropping. Place each history on its reader branches
+and at the convolution indices $x,y$ or $z=H+y$. This is injective.
+Indeed each leg recovers the history in order. Earlier batches
+determine the active roots. A reader sees the exchange set on
+its branches, and the held leg decodes it from its rank in $x$.
+This also recovers $H$ and hence $y$ on the $z$ leg.
+
+Impose the residue restrictions now. Undo the splits with
+convolution indices fixed, then apply the transforms together,
+using transposed interpolation at $z$. Use the full square change
+of basis at reader splits, with the monomial lifts of
+Lemma~\ref{lem:split} for size-$p$ digits. Earlier prefixes
+still occupy disjoint coordinates, so at block boundaries both
+readers can undo the pooling separately for each prefix.
+
+\paragraph{Three runs.}
+Of the $2d$ roots use $\sim d/n^{2/3}$ in the first run,
+$\sim d/n^{1/3}$ in the second and the rest in the third.
+Apply Lemma~\ref{lem:harmonic} to each run. Take groups of
+$\sigma$ dyadic intervals above $r$ and one final group of the
+remaining $\log r\le\ell$ intervals. Use the block and window
+lengths in the table, allowing shorter last pieces. Only
+Appendix~\ref*{app:map} needs the windows.
+
+\paragraph{Cost in copies.}
+In a dyadic interval put $u_0=\min_L (L-h)/h$. Each root has
+$O(u_0)$ visits with $p=\Theta(u_0)$. The exchange probability
+is $O(1/u_0)$, so $H(\pi)=O(\ell/u_0)$. Summing
+$\ln M_s=sH(\pi)+O(\ell)$ gives $O(d\ell)$ per interval,
+$O(d\sigma\ell)$ per group and $O(nd\ell)$ overall. Each group uses at most three
+times its largest $j$ integers. Above $r$, $p=\Theta(r)$ gives
+$j=O(d/r+1)$. In the one final group per run simply use
+$M_s\le2^{2d}$. Thus the number $J_0$ of integers satisfies
+\begin{equation}\label{eq:digits}
+ J_0=O\left(\frac n\sigma\left(\frac dr+1\right)+\frac d\ell\right)
+     =O(d/\ell),\qquad \sum\log P=O(nd\ell).
+\end{equation}
+With $T_s$ allowed residue triples per batch we return
+\[
+ I_+=\left(\prod M_s\right)\left\lfloor I_-/\left(\prod\overline P\prod T_s\right)\right\rfloor .
+\]
+Tests and rounding the rank lengths cost $O(\ell)$ bits per
+batch, and $\log(\overline P/L)=O(\ell)$ per integer. The total loss
+including floors is $O(\Phi+\ell J_0)=O(d)$. The next group
+needs only $O(d\sigma\ell)$ bits, so large $K$ supplies it.
+
+\paragraph{Cost in dots.}
+For a run of $b_0$ roots, set aside one dot of size
+$2^{K'b_0r\ell^3}$ per pair at group entry.
+Only exchanges shrink the dot, each by a factor $p$. In a dyadic
+interval there are $O(b_0u_0)$ visits with exchange probability
+$O(1/u_0)$. Rounding the counts down gives at most $O(b_0)$
+exchanges in total, however they fall among the roots. Thus the
+loss in a group is $O(b_0\sigma\ell)$ bits before floors.
+Since a block has $O(b_0r\ell^2)$ possible splits,
+$\log F=O(b_0r\ell^3)$. For large $K'$ we have
+$V/F\ge2^{b_0r\ell^3}$ even allowing two bits per previous block
+for rounding. At block exit crop the dot to
+\[
+ \left\lfloor (1-n^{-50})V
+     \prod_{\text{batches on the pair}}\prod_l(m_l/p)^{s_l}\right\rfloor .
+\]
+The ideal return depends only on counts and is at least $V/F$.
+The entry remainder and final floor each cost at most a fraction
+$F/V<n^{-50}$ of that return.
+
+\paragraph{Gains and reservations.}
+Each $L'$ returns $w\ln2$ per digit up to $O(\ell)$ per integer.
+By \eqnumref{eq:types} the gain per batch is $se+O(w)$ before these
+per-integer errors, hence total errors are $O(\Phi+\ell J_0)=O(d)$.
+Each split has nonnegative gain by Lemma~\ref{lem:ordinary}.
+
+A run on $b_0$ roots borrows $O(b_0r\ell^3)$ bits per pair
+and gains $\Omega(nb_0)-O(d)$ on each. The first loan costs
+$o(d)$. Each successive run uses $O(n^{1/3})$ times as many
+roots. Since $n^{1/3}r\ell^3=o(n)$, each gain covers the next
+loan for large $K$.
+
+\paragraph{Loss on $X$.}
+When $X$ reads, each split retains the dimension fraction
+$\pi_l^0=m_lD_l/(pD_*)$ on branch $l$ by Lemma~\ref{lem:ordinary}.
+Counting all words gives $M_s\prod_l(\pi_l^0)^{s_l}$, with
+log loss $O(\ell)$ by \eqnumref{eq:types} since $\pi=\pi^0$.
+When $X$ holds, the ranks supply the $L$ positions of its packed
+integers up to $O(\ell)$ bits per batch. Thus each convolution
+retains $\max(L,L')/\overline P$ up to these errors.
+Since $n^{-20}J_0=o(1)$, including tests and
+floors gives at each group boundary
+\begin{equation}\label{eq:dimension}
+ 0\le\log\frac{AU^2R^{2d}}{D_X}
+ \le O(\Phi),
+\end{equation}
+where $D_X$ is the dimension on $X$. For the lower bound we can
+count dimensions over $\mathbb C$,
+where the slices on $X$ are independent at each boundary.
+This holds for each convolution by its monomial supports
+and is preserved by tensor products, so a restriction cannot
+increase the dimension on $X$.
+
+At the end every root is a scalar. The three remaining dots
+give $\mm{C_1}{C_2}k$, so $D_X=IC_1C_2$. Summing
+Lemma~\ref{lem:harmonic} over all $2d$ roots gives the claimed
+side lengths since $nr=O(d)$ and $2\rho(1-\rho)=\kappa$.
+The initial dots and all rounding errors contribute $O(d)$
+bits. Since $\kappa<\min_i p_i$, we have $k\le\min_i C_i$
+for large $n$.
+\end{proof}
+
+\section{A graded circuit for the first input}\label{app:map}
+
+Appendix~\ref*{app:formula} bounds the dimension lost on $X$.
+We still need to evaluate the first forms cheaply. The difficulty
+is that a backward path can branch even inside a diagonal block
+of Lemma~\ref{lem:split}. We give each split a digit, keep that
+digit fixed within the block and factor the remaining map into
+graded shears.
+
+We first give the stopping rule for graded circuits.
+Lemma~\ref{lem:layers} factors the linear maps into shears, and
+Lemma~\ref{lem:map} constructs the circuit on $X$ up to a multiplier
+coprime to any one prescribed prime. Lemma~\ref{lem:base} removes it.
+
+\subsection*{From a graded circuit to a short list}
+
+The shear example suggests two ways to count. The distribution
+of the grades controls how many forms we save. The increase in
+grade along a path controls how many terms we create. We prove
+both bounds here, using an argument related to the nonrigidity of
+Kronecker products \cite[Thm.~24]{kivva-2021-kronecker-rigidity}.
+
+\paragraph{Graded sequences.}
+Consider a linear circuit over a commutative ring taking $m_0$
+inputs to the first forms of a bilinear formula. Call the positions at any stage
+\emph{slots}. A grade $G_i$ is defined for a sequence of consecutive
+stages. During the sequence the slots are partitioned into arrays
+that stay separate. In each array the grade of a uniform slot has
+the same distribution at every stage, a sum of independent bits.
+The biases may depend on the array.
+
+Sequences may overlap. At a backward step a slot has one default
+predecessor preserving all grades active across that step. Each
+other choice raises one such grade by one and preserves the rest.
+Zero slots end the path. Permutations transport the grades. Let $s\ge2$ bound
+the number of steps, sequences, bits in any grade and predecessors
+of any slot.
+
+\paragraph{The stopping rule.}
+Take the $t$th tensor power of the formula. There are $m=m_0^t$
+inputs and each slot is a word of $t$ slots. A step with matrix
+$A$ becomes $A^{\otimes t}$, with coefficient $\prod_j A_{a_j b_j}$
+from word $b$ to word $a$. Choose $\gamma>0$ and $w_i\ge1$ so that
+$\operatorname{Var}(G_i)\le\gamma w_i^2$ in every array.
+Center $G_i$ at its array mean, calling the result $Z_i$.
+This preserves all changes of grade. Save a word $(a_1,\ldots,a_t)$
+if, for any current grade,
+\begin{equation}\label{eq:cut}
+             \left|\sum_{j=1}^t Z_i(a_j)\right|\ge 3t\gamma w_i .
+\end{equation}
+Test every stage of the sequence, including both ends. Expand
+backwards until reaching an input or a saved word. As in the
+example, put the coefficient of each path on the vector, so a
+path reaching an input uses that input at scale one.
+
+\paragraph{How many terms?}
+While a path stays inside the band in \eqnumref{eq:cut}, the sum for
+grade $i$ can rise by at most $6t\gamma w_i$. The last step can
+raise it by at most $t$. To specify the path, list for each factor
+the steps at which it departs from the default and the predecessors
+chosen there. Use $O(\log s)$ bits per change and a delimiter per
+factor. Thus from any given output slot a path takes
+\begin{equation}\label{eq:path}
+              O\left(t\log s\left(1+\sum_i(1+\gamma w_i)\right)\right)
+              \quad\text{bits}.
+\end{equation}
+In particular the term count grows by at most two to this power.
+Recording the changes separately in each factor avoids paying
+$\log t$ bits for the factor number at every change.
+
+\paragraph{How many forms?}
+Suppose one copy uses at most $m_0D$ slots per stage.
+For a centered bit $Y$ the inequality $e^x\le1+x+x^2$ on $[-1,1]$
+gives $\mathbb E e^{\pm Y/w_i}\le e^{\mathbb E[Y^2]/w_i^2}$.
+By independence and the variance bound,
+$\mathbb E e^{\pm Z_i/w_i}\le e^\gamma$ in every array.
+For each sign separately, assign slot $a$ the score
+$\pm Z_i(a)/w_i-2\gamma$, using $Z_i=0$ outside the sequence.
+The sum $W$ of the exponentials of these scores is at most
+$m_0D e^{-\gamma}$. A word saved for this sign has score at least
+$t\gamma$. Since weights multiply, the total number of extra forms
+over all stages, grades and signs is at most
+\begin{equation}\label{eq:saved}
+             2s(s+1)\,m\big(D e^{-2\gamma}\big)^t .
+\end{equation}
+
+\paragraph{How much work?}
+The saved words at a stage are rows of $A^{\otimes t}$, where
+$A$ is the prefix up to that stage. Allow $m_0P$ operations per
+prefix, with $P\ge1$ also covering the cost of a slot addition.
+For $t=1$ just evaluate $A$. For $t>1$ require
+$D e^{-\gamma}\le1/2$, so $W\le m_0/2$. The shared scans of
+Lemma~\ref{lem:scans} apply with score bound $s+\gamma$.
+Summing over the tests, on at least $t$ arrays of inputs the work
+per array is
+\[
+                  O\big(s^2 m P(1+s/\gamma)\big).
+\]
+Thus even for large $t$ the cost per input depends only on the
+one-factor circuit and the cutoff. The same scans give the panel sums and the saved coefficients in
+Lemma~\ref{lem:finite-list}.
+
+\subsection*{Building the graded circuit}
+
+\paragraph{Graded layers.}
+On an array indexed by words assign each letter grade zero or
+one. In one layer process the digits in turn, each by a shear
+adding linear combinations of grade-one coordinates to grade-zero
+coordinates. Tracing a term backwards, every change of letter
+raises the total grade by one.
+
+\begin{samepage}
+\begin{lemma}[Factoring the linear maps]\label{lem:layers}
+Let $T=T_1\otimes\cdots\otimes T_v$ with each $T_j$ invertible
+over a commutative ring. On $h^v$ copies, indexed by $v$ digits
+of size $h$, we can apply $T$ to each copy in $O(1)$ graded layers
+and signed permutations. We temporarily pad each digit by one
+position. The shears use powers $T_j^i$ with $|i|\le h$.
+\end{lemma}
+\end{samepage}
+\begin{proof}
+For one factor $S$ and $h$ copies append a zero copy. On copies
+$i,i+1$ apply $J(S^i)=\operatorname{diag}(S^i,S^{-i})$ for
+$1\le i\le h$. These operations commute and telescope to
+$\operatorname{diag}(S,\ldots,S,S^{-h})$. Apply the odd pairs
+together, then the even pairs. Each matching uses a signed swap
+and three shears by
+\[
+ \begin{pmatrix} I&B\\0&I\end{pmatrix}
+ \begin{pmatrix} I&0\\-B^{-1}&I\end{pmatrix}
+ \begin{pmatrix} I&B\\0&I\end{pmatrix}
+ =\begin{pmatrix}0&B\\-B^{-1}&0\end{pmatrix}.
+\]
+Grade source copies one and all others zero in each shear.
+Use a separate digit for each factor, performing the corresponding
+shears in one layer. At the end all tuples with a padded digit
+still carry zero and can be discarded.
+\end{proof}
+
+How much variance can we afford? In the
+stopping rule put $\gamma=d/n^2$.
+If a sequence has variance at most $d\tau_i^2$, take $w_i=n\tau_i$.
+Its contribution to \eqnumref{eq:path} per factor is
+$O(\ell(1+d\tau_i/n))$ bits. Thus to spend $O(d)$ bits in all,
+it suffices to have $\sum_i\tau_i=O(n/\ell)$ for positive
+integer $\tau_i$. A single grade may span many layers.
+
+\begin{lemma}[First input map]\label{lem:map}
+Under the parameter bounds of Lemma~\ref{lem:pack} we can choose
+dimensions $I,C_1,C_2,k$ as there so that, for any one excluded
+prime or none, we have a formula for
+\[
+                 L_*^E\big(\D_I\otimes\mm{C_1}{C_2}k\big)
+\]
+over a commutative algebra $\mathcal A$ free over $\mathbb Z$ of
+rank at most $L_*$. Here $E=\poly(n)$, $\log L_*=O(n\ell^2)$ and
+all prime divisors of $L_*$ are at most $n^{26}+2$ and avoid
+the excluded prime.
+
+Put $m=IC_1C_2$. Count slots and predecessors over $\mathcal A$
+before expanding in integer coordinates. The term count and the
+work on the right input and output are
+$m e^{O(d)}$. Before reuse, the first forms are produced using
+$m2^{O(\Phi)}$ slots.
+
+Besides copying, selection, padding, scaling and permutations,
+the map uses graded sequences with positive integer parameters
+$\tau_i$ satisfying
+\[
+ \operatorname{Var}(G_i)\le d \tau_i^2\quad\text{in every array},
+       \qquad \sum_i \tau_i=O(n/\ell).
+\]
+The number of steps, the number of bits summed in a grade and the
+number of predecessors per slot are all bounded by $\poly(n)$.
+\end{lemma}
+
+\begin{proof}
+We use the order of maps from the proof of Lemma~\ref{lem:pack},
+changing the digit representation and quotient lifts on pairs containing $X$.
+As we show below, each interval contributes $O(d)$ to the
+variance of the digit grade. A block of $\ell^2$ intervals thus
+needs $\tau_i=O(\ell)$, giving $O(n/\ell)$ in total. Yet the
+monomial count per residue can grow to $\Theta(r2^{\ell^2})$
+over a block. To keep the local matrices of polynomial order
+we apply the digit-preserving part in windows of $\ell$ intervals.
+
+For now work over $\mathcal A[1/L_*]$. By Lemma~\ref{lem:transforms}
+each required order $L$ can be padded to $\widehat L\in[L,(1+n^{-20})L]$ without changing the returned
+dimensions. Its Fourier transform is a tensor product of
+$O(\log L/\ell+\ell)$ invertible matrices of polynomial order.
+Finally, we can clear all divisions by a common power of $L_*$
+without changing the paths.
+
+\paragraph{Reserved copies.}
+Keep $d\sigma$ digits of size $h_*=2^{12\ell}$ for
+Lemma~\ref{lem:layers}, for both transforms and windows.
+In Appendix~\ref*{app:formula} this leaves $(2K-12)d\sigma\ell$
+bits of active copies, enough for large $K$. Restore the reserved
+factor in $I$ at the end, so the dimension estimates are unchanged.
+At any step padding costs at most $e^{d\sigma/h_*}=1+O(n^{-6})$
+in slots since $d\le n^5$ and $\sigma\le n$.
+
+\paragraph{One class per block.}
+When $X$ reads, put $u=L/h$ for the length $L$ and step $h$
+of Appendix~\ref*{app:splitting}. On a first move $X$ is an input
+and $p=2u-1$. On a second move it is the output and $p=2u-2$.
+Both times its length is $uh$. Take $u$ parallel splits. We need the $pu$ copy coordinates in a basis with two classes of sizes
+\[
+             a_0=(p+1)(u-1),\qquad a_1=p+1-u .
+\]
+The map on $X$ from child to parent must be block lower triangular
+on the first move and block upper triangular on the second,
+with invertible diagonal blocks. We give the
+basis at the end of this appendix.
+The point of grouping $u$ splits is that a whole copy coordinate,
+with all its monomials, now belongs to one class.
+
+\paragraph{Preserving a digit.}
+For each root and pair containing $X$ reserve a $pu$-valued digit
+per possible split and a shared index of initial size $n^{C'}$
+per window. At each split round the index size $v$ down to a
+multiple of $a_0a_1$ and take $v$ repetitions of the split above.
+
+In class $l$ use the repetition number modulo $a_l$ as the digit
+within that class. Both readers use this rule on the parent and
+the child. A diagonal block preserves the class and the repetition,
+so it preserves the digit. Each digit value groups $v/a_l$
+repetitions, each with $a_l$ incoming and $um_l$ returned positions.
+Thus the shared index has size $v$ before the split and
+$v'=vum_l/a_l$ afterwards. Only this index is reused.
+
+Since $a_1/(pu)$ is $1/p$ on the first move and $(1-1/u)/p$
+on the second, $a_l/(pu)=\pi_l^0$. Lemma~\ref{lem:ordinary} gives
+\[
+  1\le\frac{v'}v=\frac{m_l}{p\pi_l^0}\le\frac L{L-h}.
+\]
+Even counting both moves of every pair, growth in a dyadic
+interval is at most $\prod_L(L/(L-h))^2=4$. Hence the index
+size stays polynomial in a window of $\ell$ intervals.
+Each rounding loses fewer than
+$a_0a_1=O(r^3)$ positions. For large $C'$ the relative losses
+sum to less than $n^{-80}$ per window. Even over $2d$ roots and
+$O(n)$ windows this fits the $n^{-50}$ allowance in Lemma~\ref{lem:pack}.
+Digits and indices still cost $O(\ell)$ bits each, so
+$O(b_0r\ell^3)$ bits suffice per pair per block.
+
+\paragraph{One window.}
+Fix the incoming prefix and the held ranks. Order all possible
+reader splits chronologically, then by root within each batch.
+Use the identity for a skipped split. Give the ordinary class
+grade one on first moves and zero on second moves, with opposite
+grades on exchange.
+
+Number the splits from parent to child. Let $E_i$ be the slot
+space after split $i$, with $E_0$ at entry. The input maps
+$M_i=D_i+L_i:E_i\to E_{i-1}$ compose as $M_1\cdots M_s$.
+A backward path goes from parent to child. Along it $D_i$
+preserves every digit and $L_i$ raises the grade of digit $i$
+by one.
+
+For fixed digits the classes give the reader branches. Together
+with the held ranks they determine the active roots in each
+successive batch. Extend this rule to unused slots. After a batch
+with a wrong count or invalid rank use identities. On a rounding
+remainder keep just that root idle, still reading its digit classes
+to determine the choices on other roots. Thus only earlier
+batches decide which roots split.
+
+Put $F_0=\operatorname{Id}$ and $F_i=D_1\cdots D_i$. For fixed digits each $F_i$
+is a tensor product over the roots. On one root only the two
+shared indices and the monomial vary. Fix its residue modulo
+the smallest shift in the window. All shifts are multiples of
+this shift, and translations and reversals just relabel residues
+within each child. Each factor is therefore invertible on parts
+of polynomial size, with $O(r2^\ell)$ monomials per residue.
+
+Change coordinates at each step to obtain
+\[
+ F_{i-1}M_i F_i^{-1}
+    = \operatorname{Id}+F_{i-1}(L_iD_i^{-1})F_{i-1}^{-1}.
+\]
+The middle map $L_iD_i^{-1}$ acts on one root and changes
+only digit $i$ among the split digits. This may affect later
+splits on many roots. But $F_{i-1}$ uses only earlier decisions.
+Its factors on the other roots agree on both digit tuples and
+cancel. Thus the extra term raises just one digit grade and has
+only polynomially many predecessors per slot.
+
+\paragraph{One block.}
+Sum the digit grades over the block. Fix earlier branches and
+held ranks, excluding the remainder from factoring out $F$.
+At entry all digits, even those for skipped moves, are independent
+and uniform. Keep unused slots in place until block exit.
+
+For a window of $s$ steps the transformed product telescopes to
+$M_1\cdots M_s F_s^{-1}$. To evaluate the original product,
+apply $F_s$ first by
+Lemma~\ref{lem:layers}, using one reserved digit per root.
+Then apply the transformed steps in reverse order. The shears
+leave the split digits fixed and pad every tuple equally, so the
+entry law holds throughout.
+
+Each digit contributes variance at most $a_1/(pu)=O(1/u)$.
+Thus $O(u_0)$ moves per interval give $O(d\ell^2)$ per block,
+while each layer for $F_s$ has variance $O(d)$. The $O(n/\ell^2)$
+blocks with $\tau_i=O(\ell)$ and the $O(n/\ell)$ window layers
+with $\tau_i=O(1)$ meet the sum bound.
+
+\paragraph{Transforms and size.}
+By \eqnumref{eq:digits} and the factor count in
+Lemma~\ref{lem:transforms}, the transforms need a total of
+$O((nd+\sum\log P)/\ell+(d+J_0)\ell)=O(nd)$ digits.
+At each of the $O(n/\sigma)$ transform stages apply
+Lemma~\ref{lem:layers} in groups of at most $d\sigma$ factors.
+Thus we need $O(n/\sigma)$ groups, including the partial ones.
+Each shear grade sums at most $d\sigma$ independent bits.
+Thus $\tau_i=O(\sqrt{\sigma})$ contributes
+$O(n/\sqrt{\sigma})=O(n/\ell)$ in total.
+
+Specialize the algebra to $\mathbb C$ as in
+Lemma~\ref{lem:transforms}. Each leg has full flattening
+rank at group boundaries.
+Thus the leg dimensions cannot increase there. The histories fit
+by injectivity and square changes. Off $X$ each split uses one
+digit, at most one shared index and polynomially many monomials
+per residue, so polynomially many steps suffice. Including both
+kinds of padding, the number of slots per step is at most
+$(1+O(n^{-6}))AU^2\widehat R^{2d}\le m2^{O(\Phi)}$
+by \eqnumref{eq:dimension} and $\widehat R/R\le1+n^{-20}$.
+Stop on $X$ before ordinary multiplication reuses each entry
+$U$ times. This leaves $AU^3\widehat R^{2d}=m e^{O(d)}$ terms
+and at most $m e^{O(d)}$ work on the other legs.
+
+Apply the common scaling of Lemma~\ref{lem:transforms} to all three legs. This gives
+$L_*^E$ times the product with the same grades and slots.
+
+\paragraph{Construction time.}
+A group has $2^{O(d\sigma\ell)}$ histories, polynomial in
+$C_1C_2$. Binomial counts convert between ranks and exchange
+sets one root at a time. The residue tests and grade comparisons
+use exact rationals of polynomial bit length. Thus all maps can
+be generated in polynomial bit time in $m$.
+\end{proof}
+
+\subsection*{The basis for the two classes}
+
+Recall that $u=L/h$ and $p$ is $2u-1$ or $2u-2$ according to
+the move. Consider the $u$ parallel splits on $X$. In one
+residue modulo $h$, put $z=t^h$. The quotient of Lemma~\ref{lem:split}
+reads degrees $u-1,\ldots,p-1$ of
+\[
+             \left(\sum_{j=0}^{p-1} z^j f_{ij}\right)_{0\le i<u},
+                    \qquad \deg f_{ij}<u ,
+\]
+up to reversal. We want to lift this quotient using only
+$a_1=p+1-u$ directions in the $pu$ copy coordinates, each
+carrying a full polynomial of length $u$.
+
+Read the quotient in increasing degree order. Write $e_{ij}$
+for a copy coordinate. On the first move the $u$ directions
+$e_{i,u-1}$ give the identity. On the second use
+\[
+                   e_{i,u-1}-e_{i+1,u-2}\qquad(0\le i<u-1).
+\]
+If these carry polynomials $g_i$, write $g_i[k]$ for the coefficient
+of $z^k$, taking missing polynomials to be zero. The quotient entries
+are $g_i[k]-g_{i-1}[k+1]$ for $0\le i<u$, $0\le k<u-1$.
+This is the transpose of $U_{u-1}$ in Lemma~\ref{lem:split}
+with $p=u-1$, $r=1$. It is invertible over the integers since
+$s=pr$ there.
+
+The directions have disjoint supports and unit pivots. Complete
+them to a basis with $a_0=pu-a_1=(p+1)(u-1)$ coordinate vectors,
+placing these first. The ordinary block, the kernel of the quotient,
+projects bijectively onto this first class. To invert the projection,
+subtract the unique lift of the quotient. Thus on input the
+child-to-parent matrix is block lower triangular with invertible
+diagonal. On output use its inverse transpose, which is block
+upper triangular. Use the dual copy basis on the other reader
+so the changes cancel on $D(pu)$ and preserve \eqnumref{eq:split}.
+
+\section{A short list of first forms over the integers}\label{sec:base}
+
+Suppose we have formulas for $3T$ and $2T$. Computing both products
+and subtracting could double the leading cost. Instead subtract the
+formulas \emph{before grouping vectors}. If both lists of first
+forms consist of input entries and a few extra forms, we count the
+entries just once. Only the extra forms accumulate.
+
+In Lemma~\ref{lem:base} we apply the stopping rule of
+Appendix~\ref*{app:map} to the circuit of Lemma~\ref{lem:map}.
+The parameter $q$ allows the formula to grow
+while $n$ controls the gap in the width exponent.
+
+\begin{lemma}[Integral short list]\label{lem:base}
+For large $n$ and every integer $q\ge\Phi$ there is an integer
+bilinear formula for $T=\D_I\otimes\mm{C_1}{C_2}k$ with
+\[
+ \log C_i=p_i nq+O(q),\quad \log I=2Kq\sigma\ell+O(q),
+ \quad 2^{\kappa nq-O(q)}\le k\le\min_i C_i.
+\]
+With $m=IC_1C_2$, the term count and vector work are $m2^{O(q)}$.
+The first forms come from the entries and at most
+$m2^{O(\Phi)-q/n^2}$ extra forms, costing $m2^{O(\Phi)}$ per
+array on $B\ge q$ arrays. All linear work counts additions and
+subtractions, including those for integer multiples.
+\end{lemma}
+
+\begin{proof}[Proof of Lemma~\ref{lem:base}]
+Use $t=\lceil q/n^5\rceil$ factors so that each needs only
+$2d$ roots with $d=\lceil q/t\rceil\in[\Phi,n^5]$. Fix one choice
+of Fourier orders in Lemma~\ref{lem:map}. Its $t$th tensor power
+over $\mathcal A$ computes $L_*^{tE}T$. Write $m_0$ for the initial
+number of entries, so $m=m_0^t$.
+The dimensions follow since $q\le dt<q+t$, $nt=O(q)$ and
+$\sigma\ell=O(n)$. All factors use the same $L_*$ cyclic
+coordinates. By Lemma~\ref{lem:transforms} a step on one factor costs
+$2^{O(n\ell^2)}=e^{o(\Phi)}$ per slot in integer coordinates.
+Applying the vector maps one factor at a time costs $t(m_0 e^{O(d)})^t=m e^{O(q)}$
+\cite[\S3.1]{alman-yu-2025-leading-constant}.
+
+\paragraph{The short list.}
+Apply the stopping rule
+to the first map of Lemma~\ref{lem:map}. The step and predecessor
+bounds allow $s=\poly(n)$. Each stage has at most $m_0D$ slots
+over $\mathcal A$. Each prefix costs at most $m_0P$ additions
+and subtractions in integer coordinates, including arithmetic
+on slots. Here $D,P=e^{O(\Phi)}$.
+Use
+\[
+      \gamma=d/n^2,\qquad w_i=n\tau_i,\qquad
+      \operatorname{Var}(G_i)\le d\tau_i^2=\gamma w_i^2 .
+\]
+For $t>1$ we have $d\ge n^5/2$, so $D e^{-\gamma}\le1/2$.
+For $t=1$ we need no such inequality. Thus \eqnumref{eq:saved}
+gives at most $m e^{O(\Phi)-t\gamma}$ extra rows. On $B\ge q\ge t$
+arrays they cost $m e^{O(\Phi)}$ per array. The scans use the
+integral prefixes, so packet recovery on the additive coordinates
+introduces no multiplier on the entries.
+
+As calculated before Lemma~\ref{lem:map}, the sum bound on the
+$\tau_i$ gives $O(td)$ bits per path in \eqnumref{eq:path}.
+Multiplying the $t$ path coefficients and applying the result
+to the vector costs $\poly(t)2^{O(n\ell^2)}$ per path by the
+coefficient bounds in Lemma~\ref{lem:transforms}. The term count
+and vector work remain $m2^{O(q)}$.
+
+\paragraph{Projection.}
+Take integer inputs. Each retained row gives at most $L_*$ scalar
+forms and each cyclic product uses at most $L_*^2$ scalar products.
+Apply the integer projection of Lemma~\ref{lem:transforms} to
+the outputs. It fixes integers, giving a formula for $L_*^{tE}T$.
+
+\paragraph{Combining integer multiples.}
+For an integer identity, make one choice excluding each prime
+up to $n^{26}+2$ in turn. The reservations in Lemma~\ref{lem:pack}
+give identical dimensions for all choices. Every possible prime divisor of a scale
+is absent from at least one scale, so their gcd is one. Use
+B\'ezout coefficients on the output legs to obtain $T$.
+Extended gcd on these $\poly(n)$ integers gives coefficients of
+$\poly(t)2^{O(n\ell^2)}$ bits, within the vector budget.
+
+The union of the lists counts the $m$ entries once. The number of
+choices and the coordinate overhead fit in $e^{O(\Phi)}$, so
+$t\gamma\ge q/n^2$ gives the claimed saving for the short list.
+Enumerating rows and
+paths and computing the coefficients take polynomial bit time
+in $m$ by Appendices~\ref*{app:packets} and~\ref*{app:map}.
+\end{proof}
+
+\section{Combining copies to prove the gap bounds}\label{app:transfer}
+
+We prove Theorems~\ref{th:scalar} and~\ref{th:rank} together.
+Lemma~\ref{lem:improve} combines the independent copies of
+Lemma~\ref{lem:base} into a single product. We then choose $n$
+to fit the required width.
+
+Apply an outer bilinear circuit to matrices of blocks.
+Send its $R$ products to the $I$ copies in batches,
+zeroing unused inputs in the last batch. If the list for $I$ copies
+uses their entries and $e$ extra forms, the combined list has size
+\begin{equation}\label{eq:batches}
+                 g\le R C_1C_2+\lceil R/I\rceil e .
+\end{equation}
+Indeed, only the $R$ used copies contribute entries. The extra forms
+are charged once per batch. All maps remain integral.
+
+\paragraph{One step.}
+Take $n$ large, $x=\log N\ge3n\Phi$ and the sides of
+Appendix~\ref*{app:sharp}.
+Put $\nu=n+K\sigma\ell$ and $q=\lfloor x/(\nu+D)\rfloor$
+for a large fixed integer $D$. Then $q\ge\Phi$ and
+$x=\nu q+O(q)$.
+Our goal for one step, independently of how many columns the
+outer circuit supplies, is
+\begin{equation}\label{eq:transfer}
+ \text{work}\le N^2 2^{C\Phi},\qquad
+ \text{products}\le N^2\big(1+2^{C\Phi-cx/n^3}\big)
+\end{equation}
+for fixed $C,c>0$.
+
+\begin{lemma}[Combining copies]\label{lem:improve}
+For $n\ge2$ and $x=\log N\ge3n\Phi$, the sides in
+Appendix~\ref*{app:sharp} admit log width at least $\kappa x-Ax/n$
+with the costs in \eqnumref{eq:transfer} for fixed $A,C,c>0$.
+\end{lemma}
+\begin{proof}
+We apply the step three times. The last problem is so small
+that ordinary multiplication by one vector costs us only
+$o(x/n)$ bits of log width.
+
+\paragraph{What the smaller circuit must supply.}
+For the $I$ copies of Lemma~\ref{lem:base} take
+\[
+ H=\sqrt I,\quad H_i=H^{p_i},\quad
+ y=\log H=Kqr\ell^2+O(q).
+\]
+Suppose the circuit for $\mm{H_1}{H_2}V$ uses at most $H^2 2^\Phi$
+operations and $R\le H^2(1+2^{\Phi-q/n^2})$ products.
+Apply it to blocks of shapes $C_1\times C_2$ and $C_2\times k$.
+The sides become $b_i=H_i C_i$ with $\log b_i=p_i\nu q+O(q)$.
+Since $x=nq+y+O(q)$ and
+$\log k\ge\kappa nq-O(q)$, the loss in log width satisfies
+\[
+ \kappa x-\log(Vk)\le \kappa y-\log V+O(q).
+\]
+Since $I\le H^2\le H_1H_2$ and $H^2\le4I$, there are $2^{O(\Phi)}$
+batches and $m=IC_1C_2\le b_1b_2$. By \eqnumref{eq:batches},
+\[
+ \frac{g}{b_1b_2}\le\frac R{H^2}+
+   \lceil R/I\rceil\,2^{O(\Phi)-q/n^2}
+ \le 1+2^{O(\Phi)-q/n^2}.
+\]
+Each outer map runs at most $C_1C_2$ times since $k\le\min_i C_i$.
+Thus the list costs $b_1b_2 2^{O(\Phi)}$ per array on $B\ge q$
+arrays. The term count and vector work are $b_1b_2 2^{O(q)}$ since $q\ge\Phi$.
+
+\paragraph{Filling out the sides.}
+Use blocks of size $u_1\times u_2$ with
+$u_i=N^{p_i}/b_i$, $u=\min_i u_i$.
+Here $\log u_i=p_i Dq+O(q)$ with error constant independent of
+$D$ for large $n$. Choose $D$ so the term count and vector
+work are at most $b_1b_2u^{\theta/2}$. Use the $u_1u_2\ge q$
+block positions as arrays for the list.
+In \eqnumref{eq:relative} both panel errors are $2^{-\Omega(q)}$,
+as is the relative cost of rounding the sides. Since $q/n^2=\Theta(x/n^3)$, we get \eqnumref{eq:transfer}.
+
+\paragraph{Why three steps suffice.}
+Repeat at log size $y=\Theta(x\ell^2/\sqrt n)$ with the same
+$\rho$ and parameter $s=n^{2/3}$. Even at
+$x=3n\Phi$, $s\Phi_s=O(n^{5/3}\ell)=o(y)$, where $\Phi_s$
+denotes $\Phi$ at $s$. A circuit satisfying \eqnumref{eq:transfer}
+there meets both budgets for the outer circuit since
+\[
+ C\Phi_s\le\Phi,\qquad
+ cy/s^3=\Theta(q\ell^2/n^{3/2})\ge q/n^2 .
+\]
+At the last step ordinary multiplication by one vector meets
+both budgets since $H_1H_2/H^2=1+O(2^{-y\min_i p_i})$.
+
+Each step loses $O(x/n)$ bits of log width at its own scale.
+These losses decrease since $y/s=o(x/n)$. After three steps
+the remaining log size is at most
+\[
+        O(x\ell^6/n^{1/2+1/3+2/9})=o(x/n).
+\]
+Thus the total loss, including all remaining width, is $O(x/n)$.
+For bounded $n$ increase $A$ to allow one column from the start.
+\end{proof}
+
+\subsection*{Choosing the scale from the gap}
+
+Recall that $p_1=2(1-\rho)$, $p_2=2\rho$ and $\kappa=p_1p_2/2$.
+The estimates are uniform for $\rho$ in compact subintervals of $(0,1)$.
+
+\gapwork*
+\gapproducts*
+\begin{proof}[Proof of Theorems~\ref{th:scalar} and~\ref{th:rank}]
+The requested log width $w$ gives $\kappa x-w\ge\delta x$.
+To allow for packing in Appendix~\ref*{app:ram}, we prove both
+bounds whenever $0<\delta\le1/2$ and
+\[
+       G=\kappa x-w\ge\delta x-O(\log x).
+\]
+Consider $n\ge2$ with $3n\Phi\le x$. If there are none, $x$ is
+bounded and we multiply directly. Take the smallest such $n$
+with $Ax/n\le G$, or the largest available if none covers the width.
+For $n>2$ the width test failed at $n-1$, so
+\[
+ \delta\le A/(n-1)+O(\log x/x)=O(1/n).
+\]
+Thus $\Phi=O(\delta^{-3/2}\log(1/\delta))$ in either case.
+
+If the width test passes, Lemma~\ref{lem:improve} gives both bounds
+since $c/n^3=\Omega(\delta^3)$. Otherwise $3(n+1)\Phi_{n+1}>x$,
+so $x/n=O(\Phi)$. Cover the columns in batches. The missing log
+width is at most $Ax/n-G=O(\Phi)$, giving $N^2 2^{O(\Phi)}$ work
+in total. This also suffices for the product bound since
+$\delta^3 x=O(x/n^3)=O(\Phi)$.
+\end{proof}
+
+\paragraph{Uniformity.}
+The width test uses only the dimensions. For side bit lengths
+$l_1,l_2$ take $x=(l_1+l_2)/2$, $\rho=l_2/(2x)$ and use the
+width bit length for $w$. The $O(1)$ errors in target logs fit
+the slack in $D$ and $A$, using the actual sides for the final
+padding.
+
+Generation takes $2^{O(x)}$ deterministic bit operations uniformly
+in the gap. At each step $nq=O(x)$ and $\Phi\le q$, so the
+enumerations in Appendices~\ref*{app:packets} and~\ref*{sec:base}
+and the $\poly(t)2^{O(n\ell^2)}$ bits per coefficient fit this
+bound. We generate one circuit per level and compose the three
+gate lists without expanding their joint coefficients.
+Auxiliary floors use integer powers and comparisons of polynomial
+bit length.
+
+\clearpage
+\section{Fixed shapes and biadditive products}\label{app:curved}
+
+We prove Theorem~\ref{th:curved} for fixed rectangular shapes,
+including square multiplication, and deduce Corollary~\ref{cor:above}.
+We then combine the integer constructions on both sides of the
+threshold to prove Theorem~\ref{th:integral}.
+
+\begin{theorem}[General shapes]\label{th:curved}
+For fixed $a,b,c>0$ and any field,
+$\mm{N^a}{N^b}{N^c}$ takes
+\[
+ N^{\omega(a,b,c)+O_{a,b,c}(((\log\log N)/\log N)^{2/5})}
+ \quad\text{field operations}.
+\]
+The bound is uniform on compact subsets of $(0,\infty)^3$.
+\end{theorem}
+
+Since $\omega(1,1,1)=9/4$, exponent $9/4+\varepsilon$ suffices for
+square products once $\log N\ge K_3\varepsilon^{-5/2}\log(1/\varepsilon)$
+for small $\varepsilon>0$ and an absolute $K_3$.
+For comparison, Gusev and Bernal Neira
+\cite[Thm.~5.8]{gusev-bernal-neira-2026-singly-exponential}
+obtain an exponent error
+$O((\log\log N)^{6/11}/(\log N)^{2/11})$
+in characteristic zero including preprocessing. We address
+preprocessing at the end of the proof.
+
+\begin{proof}[Proof of Theorem~\ref{th:curved}]
+Order the exponents $a\ge b\ge c$ and put $w=\omega(a,b,c)$.
+As in the proof of Theorem~\ref{th:border}, pad
+$c$ to $c'=\max\{c,ab/(a+b)\}$ without changing $w$. The probability
+vector $z$ proportional to $(1/c',1/a,1/b)$ gives
+\[
+ g_i=4z_jz_k\quad(\{i,j,k\}=\{X,Y,Z\}),\qquad
+ (g_X,g_Y,g_Z)=(c',a,b)/w.
+\]
+At scale $x=w\log N$ we need $g_i x$ bits on the pair excluding $i$.
+The $g_i$ stay fixed throughout the recursion and are bounded away
+from zero uniformly on compact sets of exponents.
+
+\paragraph{One reduction.}
+With the notation and large constant $K$ of Appendix~\ref*{app:formula},
+take the largest $n$ with $4n\Phi\le x$. Set
+\[
+ B_*=K\sigma\ell,\qquad d=\frac{x}{2(n+B_*)},\qquad y=2B_*d.
+\]
+Then $n=\Theta((x/\log x)^{2/5})$,
+$\Phi\le d=\Theta(x^{3/5}\log^{2/5}x)$ and $y=x^{4/5+o(1)}$.
+We construct $\mathcal I$ independent products with index size $L_i$ on
+the pair excluding $i$ in $2^{x+O(d)}$ operations, where
+\begin{equation}\label{eq:allcopies}
+ \log\mathcal I=y+O(d),\qquad \log L_i=2g_i nd+O(d).
+\end{equation}
+Given a circuit at scale $y$ of log work $y+E$ with $E\ge0$,
+batch its products as in Appendix~\ref*{app:transfer}.
+We need at most $2^{E+O(d)}$ batches. The outer linear maps
+repeat at most $2^{2nd+O(d)}$ times since $g_j+g_k=4z_i(1-z_i)\le1$.
+As $2nd+y=x+O(d)$, each log size reaches $g_i x-O(d)$.
+Tiling to cover the missing bits, including additions along
+the contracted index, gives log work at most $x+E+O(d)$.
+
+Apply the reduction twice more. The remaining scale
+$x^{(4/5)^3+o(1)}=o(d)$ permits direct multiplication.
+The three errors sum to $O(d)$ as required.
+
+\paragraph{Obtaining the three gains.}
+Run the dyadic mesh on $D$ from $2^{n+1}$ to $2$ with $t=h/D$.
+Again \eqnumref{eq:mesh} holds and earlier steps are at most $2t$.
+Decrease the leg chosen by Lemma~\ref{lem:balance} for $z$.
+Give exchange probability $t=1/(p+1)$.
+The ratios $m_l/(p\pi_l)$ are $(1-t)^{-2}$ on the ordinary
+block and $(1-t)^{-1}$ on exchange. Thus by \eqnumref{eq:gain}
+a split earns $(2-t)S=2t+O(t^3)$.
+
+The ideal output law evolves from $z$ by $v'=(1-t)v+tI$,
+so the probability of splitting on $jk$ is $B_{jk}$.
+Start the $d_0$ roots of a run at $X$ and round the exchange counts
+down. As in Lemma~\ref{lem:harmonic}, the count error starts at
+most $2d_0$ and satisfies $\mathcal E'\le(1-t)\mathcal E+O(1)$,
+so $\sum t\mathcal E=O(d_0+nr)$. By~\eqnumref{eq:balance} the gain
+on $jk$ in bits before packing is
+\[
+ \frac{2d_0}{\ln 2}\sum tB_{jk}+O(d_0+nr)
+            =g_i nd_0+O(d_0+nr).
+\]
+
+Use the $2d$ roots, $A=2^y$ copies, initial dots of size $U=2^{Kd}$
+and three runs of Appendix~\ref*{app:formula}. Keep its groups and
+blocks. Each move has at most two batches. In a dyadic interval
+with $u_0=\min (D-h)/h$, each root has $O(u_0)$ visits with
+$p=\Theta(u_0)$ and exchange probability $O(1/u_0)$. Thus the
+copy and dot estimates in the proof of Lemma~\ref{lem:pack} apply.
+Each run borrows $O(d_0r\ell^3)$ bits per pair and gains
+$\Omega(nd_0)-O(d)$ since each $g_i$ is bounded below.
+The same reservations suffice. Summing over the three runs
+with $O(d)$ bits of loss gives~\eqnumref{eq:allcopies}.
+
+\paragraph{Work.}
+Use the order of maps from the proof of Lemma~\ref{lem:pack}
+with monomial lifts and common root length $2^{n+1}$ before
+padding. Each packed integer has $O(r\sigma)$ digits, so
+Lemma~\ref{lem:transforms} gives $\log L_*=O(n\ell^2)=O(d)$. All histories fit in the incoming
+dimensions. Each local map has order $2^{O(d)}$, so dense
+evaluation suffices. Clear the Fourier steps, then project and
+combine the multiples as in the proof of Lemma~\ref{lem:base}
+with tensor power one. Including integer multiples, the work is at most $AU^3(2^{n+1})^{2d}2^{O(d)}=2^{x+O(d)}$.
+
+\paragraph{Generation.}
+Using bit lengths for input logs makes the weights rational.
+The logs increase by factors $1+O(1/x)$, so monotonicity and
+homogeneity give an $O(1)$ change in $x$. Appendices~\ref*{sec:base}
+and~\ref*{app:fourier} give deterministic generation in polynomial
+bit time in the largest dimension.
+
+For square products in characteristic zero, generate the circuit
+at side $N^{1/k}$ for fixed $k$ large enough to take $O(N)$ bit
+operations. Take its $k$th tensor power and crop. If the small
+circuit costs $W$, each leg dimension and the product count are
+at most $W$. Applying the maps one factor at a time costs
+$O(kW^k)$, preserving the exponent error.
+\end{proof}
+
+\abovethreshold*
+\begin{proof}
+Apply Theorem~\ref{th:curved} to $(1,1,\beta)$. For $\beta\ge1/2$
+the reciprocals satisfy the triangle inequalities, so
+$\omega(1,1,\beta)=\beta(2+1/\beta)^2/4=1+\beta+1/(4\beta)$.
+The triples with $1/2\le\beta\le B$ form a compact set.
+\end{proof}
+
+\subsection*{One circuit for every biadditive product}
+
+Recall that $U,V,W$ are abelian groups and $\mu:U\times V\to W$
+is additive in each argument.
+
+\universalcircuit*
+\begin{proof}
+Use the integer identities of Appendix~\ref*{app:transfer} for the
+bounds below the threshold and of Appendix~\ref*{app:curved} for
+general shapes. Replace every bilinear product by a call to
+$\mu$. Expand by additivity.
+The coefficient of each $\mu(X_{ih},Y_{kj})$ in each output
+is the same integer as in the identity, so the circuit computes
+$\sum_h\mu(X_{ih},Y_{hj})$ at position $(i,j)$.
+
+For the first assertion use $\rho=1/2$ in Theorems~\ref{th:scalar}
+and~\ref{th:rank} and move the thin dimension to the middle.
+Permute the legs of the integer tensor first, transposing the
+corresponding linear maps at constant cost per gate. Then assign
+the two inputs in the order required by $\mu$. The product count
+is unchanged and the generators are independent of $\mu$.
+\end{proof}
+
+\section{Word RAM algorithms for packed and fixed-point data}\label{app:ram}
+
+We prove the three packed output bounds with one algorithm.
+We then transpose the circuit for packed input and apply the
+bounds to exact fixed-point products.
+
+\packedoutput*
+\ramgap*
+\packedrings*
+
+\begin{proof}[Proof of Theorem~\ref{th:ram} and Propositions~\ref{prop:ram-gap} and~\ref{prop:ram-ring}]
+For bounded $N$ multiply directly. Otherwise run the circuit of
+Theorem~\ref{th:integral} on tuples of ring elements. Each gate
+adds, subtracts or multiplies in the given order.
+Use the additive coordinates of Proposition~\ref{prop:ram-ring} and
+pack each element in row order using
+\[
+ s=\sum_i\lceil\log d_i\rceil,\qquad \log Q\le s\le 2\log Q.
+\]
+For $\mathbb F_{p^r}$ take $r$ coordinates modulo $p$. Reducing
+products of basis monomials by the supplied polynomial gives
+the generator products in $\poly(\log N)$ time.
+
+\paragraph{One operation on several columns.}
+Choose $h=\Theta(\log N)$ at most a quarter of a word with
+$2^{2h}\le (MP)^{1/8}$, and let $g=\max(1,\lfloor h/s\rfloor)$.
+Group the right input into $P'=P/g$ columns of $g$-tuples,
+padding the last group with zeros. Repeat each left entry in
+all $g$ positions. Componentwise operations give the $g$ output
+columns in their final order. Each tuple occupies a bounded number
+of words, even across word boundaries.
+
+Each gate will take constant time after we build tables in
+time $O(2^{2h}\poly(\log N))$. We first count the gates and
+bound the cost of generating them.
+
+\paragraph{Generating the circuit.}
+Take a fixed large integer $T$. Generate a circuit only for
+\[
+ A=M^{1/T},\qquad K=m^{1/T},\qquad B=(P')^{1/T}.
+\]
+Round the logs of $A,B,K$ up to integers $u,v,w$ and put
+$x'=(u+v)/2$. Write $\delta=ab/(a+b)-\beta$ and
+$\delta'=2\delta/(a+b)$. Grouping and rounding change the outside
+logs from $a(\log N)/T,b(\log N)/T$ by $O(\log x')$ since
+$g=O(\log N)$. Since $w\le\beta(\log N)/T+1$ and both partial
+derivatives of $uv/(u+v)$ are at most one,
+\[
+ G=\frac{uv}{u+v}-w\ge\delta'\,x'-O(\log x') .
+\]
+Apply the width test from the proof of Theorem~\ref{th:scalar}
+to $\mm B A K$. Permute the coefficient indices to obtain
+$\mm A K B$, transposing two linear maps and feeding the factors
+to each product in the required order. Including the input and
+output sizes and the number of products, the size is
+$W=O(C_{\delta'}AB)$ since $K\le\min(A,B)$ for large $N$.
+
+The ratio $u/v$ stays in a fixed compact interval of $(0,\infty)$.
+Thus generation takes $(AB)^{O(1)}\poly(\log N)$ bit operations
+with degree independent of the gap and $T$. Choose $T$ large
+enough that this costs $O((MP)^{1/2})$.
+
+\paragraph{Executing the circuit.}
+Execute the $T$th tensor power and crop. For each linear map
+fix all but one index and run its gate list on each of at most
+$W^{T-1}$ slices. Addressing takes bounded work since $T$ is fixed.
+There are at most $W^T$ products. For fixed gap the time is
+\[
+ O(TW^T)=O((AB)^T)=O(MP')=O(MP\log Q/\log N),
+\]
+including reading, grouping and writing since $K\le\min(A,B)$.
+For $a+b=2$ the factor $C_{\delta'}^T$ satisfies the bound of
+Proposition~\ref{prop:ram-gap}.
+
+\paragraph{Implementing a gate.}
+For addition and subtraction pack consecutive whole coordinates
+greedily into blocks of at most $h$ bits. Handle any longer coordinate
+by ordinary arithmetic and one modular correction. There are
+$O(1+gs/h)=O(1)$ blocks since consecutive blocks together exceed
+$h$ bits. Tabulate both operations on short blocks.
+
+For multiplication cut every $h$ bits, even inside a coordinate.
+Extend each piece by zeros in its original positions. The pieces sum
+to the tuple since their bits are disjoint. For each ordered pair of
+positions tabulate the full componentwise product of two pieces
+using the generator products. By biadditivity it suffices to sum
+the $O(1)$ answers. Also tabulate replication when $g>1$.
+Building all tables takes $O(2^{2h}\poly(\log N))$ time.
+Ignore invalid encodings.
+
+\paragraph{Exact integers.}
+For largest input magnitude $H$ take the least power of two
+$2^v>2mH^2$ with $v\ge1$. We have $v=O_{a,b,C}(\log N)$ uniformly
+in the gap. Compute modulo $2^v$ in $O_{a,b,\beta,C}(MP)$ time.
+Each answer has magnitude at most $mH^2$, so its centered residue
+is exact. Conversion takes $O(MP)$ time and the same gap bound holds.
+
+\paragraph{General shapes.}
+For Theorem~\ref{th:curved} use one element per group and take the
+$T$th tensor power of a circuit at scale $N^{1/T}$ as in
+Appendix~\ref*{app:curved}. On compact sets the generator has bounded
+polynomial degree, so large fixed $T$ and small tables keep setup
+within the output size. By flattening rank the work bound $W$ at
+the smaller scale covers all leg dimensions. Thus $O(TW^T)$ time suffices with
+the same order of exponent error, uniformly in Corollary~\ref{cor:above}.
+\end{proof}
+
+\paragraph{Packed input.}
+Set $M=P=N$ in Theorem~\ref{th:ram}. For fixed $0\le\beta<1/2$ and
+$1\le m\le N^\beta$, we can also compute $\mm N N m$ in
+$O(N^2\log Q/\log N)$ time. Group consecutive columns of the first
+input and matching rows of the second into $g$-tuples, padding with zeros.
+Swap the first input and output legs of $\mm N m{P'}$ and transpose
+the second input to compute $\mm N{P'}m$ on tuples. Sum each output
+tuple to finish its dot product. Gathering the second input and summing
+cost $O(Nmg)=o(N^2/\log N)$.
+
+Over a finite field the $O(N^2\log Q/\log N)$ bound is optimal.
+Take $X=0$ and let the first column of $Y$ consist of ones.
+Flipping any bit of any coefficient of $X$ sets that coefficient
+to a power of two less than $p$ and changes the corresponding row
+sum in the first column of $XY$. A deterministic algorithm must
+therefore read all $\Theta(N^2\log Q/\log N)$ packed words of $X$.
+
+\paragraph{Exact fixed-point products.}
+Allow $C\log N$ bits per real or imaginary component for fixed $C$,
+with one binary point per input matrix. Write the inputs as
+$2^{-f}A$ and $2^{-g}B$, where $A,B$ have Gaussian integer entries.
+Let $H$ be the largest absolute value of any component of $A$ or $B$.
+Each component of a dot product of length $k$ is a sum of $2k$
+signed products, so its magnitude is at most $2kH^2$.
+Compute $AB$ in $\mathbb Z[i]/(2^v)$ for the least $v\ge1$ with
+$2^v>4kH^2$. The two coordinates modulo $2^v$ and the rule $i^2=-1$
+give the presentation of Proposition~\ref{prop:ram-ring}.
+Taking centered residues recovers $AB$ exactly. With $f+g$ fractional
+bits this represents the product $2^{-(f+g)}AB$.
+
+For $k=N$ we have $v=O_C(\log N)$, so the ring has polynomial size
+and conversion takes constant time per entry. The packed input
+argument gives $O_{\beta,C}(N^2)$ time for fixed $0\le\beta<1/2$.
+For fixed $\beta\ge1/2$ the general shape argument gives the time
+bound of Corollary~\ref{cor:above}, again including preprocessing.
+
+\section{Integer arithmetic for Fourier transforms}\label{app:fourier}
+
+Lemma~\ref{lem:map} and Theorem~\ref{th:curved} use the same
+evaluation and interpolation. We choose all transform orders
+together so that a single integer clears the denominators.
+
+\begin{lemma}[Common Fourier orders]\label{lem:transforms}
+For large $n$, let $L$ range over the root lengths $2^n,2^{n+1}$
+and the convolution lengths $P$ in the packing construction.
+Given one prime to avoid or none, there are orders
+$\widehat L\in[L,(1+n^{-20})L]$ whose least common multiple $L_*$
+avoids that prime, has no prime divisor above $n^{26}+2$ and
+satisfies $\log L_*=O(n\ell^2)$.
+
+There is a commutative algebra $\mathcal A$, free over $\mathbb Z$
+of rank at most $L_*$, with a $\mathbb Z$-linear map
+$\mathcal A\to\mathbb Z$ fixing integers and a specialization
+to $\mathbb C$. Over $\mathcal A[1/L_*]$ each transform factors
+as a tensor product of $O(\log L/\ell+\ell)$ matrices of polynomial
+order in $n$. For each factor $F$ and integer $h\ge0$, $L_*^h F^i$
+has entries in $\mathcal A$ for $|i|\le h$.
+
+At a fixed scale $n$ in Lemma~\ref{lem:map} and Theorem~\ref{th:curved},
+clearing denominators preserves the paths. In $L_*$ cyclic coordinates
+each prefix coefficient has polynomial bit length per coordinate,
+and each scaling takes $2^{O(n\ell^2)}$ additions and subtractions.
+\end{lemma}
+\begin{proof}
+Each nonempty packed integer has between one and $O(r\sigma)$
+digits of $40\ell$ bits each. Thus $L\ge n^{22}$ and
+$\log L=O(n\ell^2)$ for all required lengths.
+Any padding in the stated range fits the reservations in
+Lemma~\ref{lem:pack} since $\widehat P\le\overline P$. Discard
+unused copies. Padding a root affects only the evaluation cost,
+so the returned dimensions are independent of the excluded prime.
+
+\paragraph{Choosing the orders.}
+List the maximal prime powers up to $n^4$, omitting the power
+of the excluded prime if any. For large $n$ their product exceeds
+every $L$.
+Indeed for even $2a\le n^4$ the least common multiple through
+$n^4$ is divisible by $\binom{2a}a\ge 2^{2a}/(2a+1)$, since each
+prime power contributes at most one to the valuation difference.
+Choose $2a\sim n^4$.
+Use the longest prefix product $D\le L/n^{22}$. Take the first
+multiple of $D$ at or above $L$ avoiding the excluded prime.
+This adds at most $2D\le n^{-20}L$ positions. The multiplier
+is at most $n^{26}+2$, so trial division finds all prime factors
+in polynomial time. The least common multiple
+$L_*$ of all padded orders divides the longest prefix times all
+multipliers. The $O(r\sigma)$ possible lengths and two orientations
+give $\log L_*=O(n\ell^2+r\sigma\ell)=O(n\ell^2)$.
+
+\paragraph{One algebra for all orders.}
+Use cyclic polynomials in one variable. Put
+\[
+ \mathcal R=\mathbb Z[\zeta]/(\zeta^{L_*}-1),\qquad
+ G=\prod_{p\mid L_*,\ p\text{ prime}}(1-\zeta^{L_*/p}).
+\]
+Define $\mathcal A$ by identifying $f,g\in\mathcal R$ when $Gf=Gg$.
+This respects sums and products. Multiplication by $G$ identifies
+the additive group of $\mathcal A$ with $G\mathcal R$, hence it is
+free of rank at most $L_*$. Also $[\zeta^0]G=1$. In any nonempty
+sum of distinct exponents $L_*/p$, the full power of $p$ in $L_*$
+divides every summand except $L_*/p$. Thus no such sum is zero
+modulo $L_*$.
+
+At a primitive $L_*$th root in $\mathbb C$ we have $G\ne0$,
+so we can specialize $\zeta$ there.
+
+\paragraph{Small factors.}
+For each prime power $q=p^b$ dividing $L_*$ put $\zeta_q=\zeta^{L_*/q}$.
+If $q\nmid k$, the powers of $\zeta_q^k$ include $\zeta^{L_*/p}$.
+Multiplication by it permutes the terms of $\sum_{i=0}^{q-1}\zeta_q^{ik}$,
+so the corresponding factor of $G$ kills this sum. Thus in $\mathcal A$
+the matrix $F_q=(\zeta_q^{ij})_{0\le i,j<q}$ satisfies $F_q^2=qJ$,
+where $J$ sends $i$ to $-i\bmod q$.
+
+For the maximal prime powers $q$ in $\widehat L$ take the product
+of their $\zeta_q$ as evaluation root. Indexing rows and columns
+by their residues modulo the $q$ gives the tensor product of the
+$F_q$ by the Chinese remainder theorem. Each factor has polynomial
+order and inverse $JF_q/q$ in $\mathcal A[1/L_*]$.
+Each transform uses $O(\log L/\ell+\ell)$ digits since prime
+powers in the prefix are at least $n^2$ and the multiplier adds
+$O(\ell)$ factors.
+
+\paragraph{Clearing denominators.}
+The split and lift matrices and their inverses are integral by
+Lemma~\ref{lem:split} and the basis construction in Appendix~\ref*{app:map}.
+Only the Fourier factors require division. Since
+$q\mid L_*$, multiplication by $L_*^h$
+clears every power $F_q^i$ with $|i|\le h$. In particular,
+$h_*=2^{12\ell}$ as in Appendix~\ref*{app:map} covers all powers
+used in Lemma~\ref{lem:layers}.
+Process one factor at a time. In each such step multiply every
+edge by this scalar, padding shorter paths with identities and
+scaling the identity wires too. Grades and predecessors stay
+unchanged. Summing the clearing exponents over all steps on the
+three legs gives $E=\poly(n)$. The cleared identity holds in
+$\mathcal A$ since its additive group is free.
+
+Choose a representative in $\mathcal R$ for each cleared edge
+and do all arithmetic there. A cyclic product
+of two vectors with $b_1,b_2$ bits per coordinate has at most
+$b_1+b_2+O(\log L_*)$ bits per coordinate.
+On each residue the window matrices and their inverses use
+polynomially many additions and subtractions from Lemma~\ref{lem:split}
+and its transpose. Their powers in Lemma~\ref{lem:layers} have
+polynomial bit length, as do the cleared Fourier powers by $F_q^2=qJ$.
+Each step adds at most its coefficient bit bound, the logarithm of
+the fan-in and $O(\log L_*)$. Thus every prefix has polynomial
+bit length per coordinate.
+A $b$-bit integer multiple takes $O(b+1)$ additions and subtractions
+by doubling. Thus each scaling costs $2^{O(n\ell^2)}$ coordinate operations, absorbed since $n\ell^2=o(\Phi)$.
+
+\paragraph{Recovering an integer.}
+The linear map $f\mapsto[\zeta^0](Gf)$ is well defined on
+$\mathcal A$. If $f$ represents an integer $a$, then $Gf=aG$,
+so the map returns $a$ since $[\zeta^0]G=1$. Each factor of
+$G$ takes just one cyclic shift and subtraction.
+\end{proof}
+
+\end{document}
