@@ -1,7 +1,7 @@
 # Correspondence with the thin matrix multiplication paper
 
-The [proof map on page 12](../main.pdf#page=12)
-shows the dependencies in [the paper](../main.tex).
+The [proof map on page 12](../../main.pdf#page=12)
+shows the dependencies in [the paper](../../main.tex).
 All project declarations below belong to the `ThinMatmul` namespace.
 The manuscript rounds integer parameters up by default. It rounds panel
 widths and the thin dimension in fixed-gap bounds down. Its error terms
@@ -10,14 +10,14 @@ The finite Lean bounds often use $\log_2(2+s)$ for the same purpose.
 
 ## The two regimes in the paper
 
-On [page 6](../main.pdf#page=6)
+On [page 6](../../main.pdf#page=6)
 the paper states Lemmas 3.1 and 3.2, deduces Theorem 1.1 and then
 constructs the short list. Its supporting proofs run through
-Appendices A–C. The [copy count (11)](../main.pdf#page=19)
-and [choice of roots and groups](../main.pdf#page=20)
+Appendices A–C. The [copy count (11)](../../main.pdf#page=19)
+and [choice of roots and groups](../../main.pdf#page=20)
 serve all three proofs in C. Lemma 3.1 and Theorem 1.3 use the
-[same width and area estimates (12)–(13)](../main.pdf#page=22).
-On [page 23](../main.pdf#page=23),
+[same width and area estimates (12)–(13)](../../main.pdf#page=22).
+On [page 23](../../main.pdf#page=23),
 concentration gives Lemma 3.1 and symmetry gives Theorem 1.3.
 Theorem 1.4 uses C.3 for all three gains.
 
@@ -39,7 +39,7 @@ polynomial argument. The conclusions of both lemmas are available.
 (a,b,c) = (1,1,β). For any fixed B ≥ 1/2, take C = max(1,B) in
 [Aspect.fixed_shapes](../lean-real/StraightFinal.lean). The same C works
 for every 1/2 ≤ β ≤ B once log₂ N ≥ 2C + 2. Theorems D.1 and D.2
-track the gap *below* the threshold. [Appendix I](../main.pdf#page=39)
+track the gap *below* the threshold. [Appendix I](../../main.pdf#page=39)
 restates both bounds and derives them from I.1, which uses H.1.
 
 ## Lean proofs of Theorem 1.1
@@ -86,7 +86,7 @@ and 0 ≤ β ≤ ab/(a+b). This includes a single column and equality
 at the threshold, in either order of the long sides. `normalized_work`
 rewrites the normalized area times any power of N using this exponent.
 Identifying the expression with the optimal rectangular exponent
-relies on the external results cited in [Appendix C](../main.pdf#page=25).
+relies on the external results cited in [Appendix C](../../main.pdf#page=25).
 
 ## Border rank and the separate transition note
 
@@ -177,7 +177,7 @@ coefficient. The manuscript uses the letter $q$ for its group count.
    [Grow.forest_at](../lean-real/GrowTop.lean) rounds up the number of
    copies, shares the second input and crops the rows.
 
-**The three choices of width on [page 23](../main.pdf#page=23).**
+**The three choices of width on [page 23](../../main.pdf#page=23).**
 These estimates are uniform over fields and over the indicated aspect
 interval. They use the same finite occupation law.
 
@@ -215,7 +215,7 @@ The first two statements concern term counts. The [formal statement of
 Lemma 3.1](../lean-real/SeedAlmost.lean) obtains a common width and term
 count over fields, with degree zero, from the independent arithmetic proof.
 
-**Theorem 1.4.** In [Lemma C.3](../main.pdf#page=24)
+**Theorem 1.4.** In [Lemma C.3](../../main.pdf#page=24)
 the paper matches the counts of Poisson points in three intervals with
 the counts of three labels. [Refresh.border_gains](../lean-real/GroupRefreshGlobal.lean)
 uses a finite count. Start with [Success](../lean-real/RefreshSuccess.lean)
@@ -800,7 +800,7 @@ For every f between 1/2 and 3/4 the
   supplies the graded factorization at polynomial fan-in for the
   first input. [ColumnX.actual](../lean-real/ColumnXActual.lean)
   applies it to the compatible orders of the given packed group.
-* **[Lemma L.1](../main.pdf#page=44), common Fourier orders.**
+* **[Lemma L.1](../../main.pdf#page=44), common Fourier orders.**
   [common_fourier_orders](../lean-real/OrderCommon.lean) gives a single
   family of orders for factorization, denominator clearing and integer
   projection. It permits any prime exclusion. With no exclusion take
@@ -1022,7 +1022,7 @@ For every f between 1/2 and 3/4 the
   any fixed additive bit loss in the lower estimate. `square_program`
   crops a supplied widened I.1 circuit to the desired number of columns.
   The general bilinear rank lower bound remains external.
-* **Theorem J.1.** The [paper](../main.pdf#page=40)
+* **Theorem J.1.** The [paper](../../main.pdf#page=40)
   fixes the proportions for all three reductions. The positive lower bound
   on each gain lets it use the blocks and reservations of F.2.
   Lean derives the fixed-shape bound and the stronger

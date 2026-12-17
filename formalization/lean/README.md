@@ -37,7 +37,7 @@ and one exchange label in the mirrored schedule.
   algorithm to powers of that formula. [Theorem11](../lean-real/Theorem11.lean)
   passes from integer powers to the floor of N^β.
 
-The [paper](../main.pdf)
+The [paper](../../main.pdf)
 uses two labels and a single family of 2d roots. [RunClock](ThinMatmul/RunClockWindow.lean)
 constructs the adaptive reader policy and [SingleRunBudget](ThinMatmul/SingleRunBudget.lean)
 bounds the cost of the three runs in copies. [WindowResetResult](ThinMatmul/WindowResetResult.lean)
