@@ -37,3 +37,9 @@
 !/formalization/lean/ThinMatmul/
 /formalization/lean/ThinMatmul/*
 !/formalization/lean/ThinMatmul/*.lean
+
+!/formalization/section-three/
+/formalization/section-three/*
+!/formalization/section-three/README.md
+!/formalization/section-three/verify.sh
+!/formalization/section-three/*.lean

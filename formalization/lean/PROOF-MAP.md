@@ -45,13 +45,22 @@ choose its most frequent letters as a basis. Two triangular maps
 per basis and the polynomial version of Lemma A.1 give the short
 list before coefficient extraction over the original field.
 
-The two Lean proofs of Theorem 1.1 take different routes from this
-polynomial argument. The conclusions of both lemmas are available.
+The [polynomial proof](../section-three/README.md) follows this argument.
+The final [dependency audit](../section-three/SectionThree.lean) checks the
+proof terms down to the narrow panels, scans and register networks.
+Run `./section-three/verify.sh` from the formalization directory to check it.
 
 | Paper | Lean construction |
 |---|---|
-| Lemma 3.1 | [Border.border_seed](../lean-real/SeedAlmost.lean) takes two tolerances and gives a common width and term count over all fields. [ExactTerms.ranked](../lean-real/SeedDiagonal.lean) uses constant polynomials. This depends on [Cascade.universal_thin](../lean-real/GapUniversal.lean), so using this seed to derive the arithmetic bound would be circular. |
-| Lemma 3.2 | [OneGrid.finite_list](../lean-real/OneGridFinal.lean) places the independent products from [BudgetTransfer.three_run_short](../lean-real/LinearConstruction.lean) on [one square grid](../lean-real/OneGridWitness.lean). This proves the list bounds independently of the polynomial scans. |
+| Lemma 3.1 | [Border.uniform_border_seed_limit](../section-three/SectionThreeUniform.lean) uses [one root](../section-three/SectionThreeSeed.lean) and a [field-independent degree bound](../section-three/SectionThreeDegree.lean). |
+| Lemma 3.2 | [SectionThree.polynomial_lists](../section-three/SectionThreeCircuit.lean) combines the [expansion](../section-three/SectionThreeSupport.lean), [shared scans](../section-three/SectionThreeCompleteScan.lean) and [two vector networks](../section-three/SectionThreeNetwork.lean). |
+| Theorem 1.1 | [SectionThree.polynomial_fixed](../section-three/SectionThreeCircuit.lean) groups the resulting short list into panels. Both bounds hold for the same program. |
+| Theorem 1.3 | [Border.Grow.narrow_border_threshold and narrow_border_square](../section-three/SectionThreeThreshold.lean) start the many-root proof with the panel lemma. |
+
+The original [Border.border_seed](../lean-real/SeedAlmost.lean) derives
+a seed from an independent arithmetic proof. The polynomial proof
+above starts from narrow panels. [OneGrid.finite_list](../lean-real/OneGridFinal.lean)
+also supplies the list by placing the integral construction on one square.
 
 **At and above 1/2.** [Corollary 1.2](../lean-real/ColumnRange.lean) specializes Theorem G.1 to
 (a,b,c) = (1,1,β). For any fixed B ≥ 1/2, take C = max(1,B) in
@@ -71,7 +80,7 @@ packing for fixed shapes. Both constructions use the Fourier
 transforms of [Appendix I](../../main.pdf#page=42). [Appendix H](../../main.pdf#page=40) combines the
 integer identities in Theorem 5.3 and derives the Word RAM bounds.
 
-## Lean proofs of Theorem 1.1
+## Other Lean proofs of Theorem 1.1
 
 [fixed_width](../lean-real/Theorem11.lean)
 takes just the two inequalities 0 ≤ β and β < 1/2. Given a field and

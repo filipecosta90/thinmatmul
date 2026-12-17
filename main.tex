@@ -693,16 +693,13 @@ of the coordinate generators in these coordinates.
 \section*{Lean formalization}
 \addcontentsline{toc}{section}{Lean formalization}
 
-We have formalized Theorem~\ref{th:fixed} in Lean~4, including both
-cost bounds for the same circuit. One proof uses the two-block
-split with mirrored histories. The other uses the integer list
-of Lemma~\ref{lem:base}. Section~\ref*{sec:scalar} gives a
-different proof using polynomial rows.
-
-The repository at \url{https://github.com/izulin/thinmatmul} contains
-the paper and the Lean sources. The \texttt{formalization/} directory
-explains how to check the proofs and where to find the Lean declaration
-for each numbered result.
+We have formalized the arithmetic bounds (Theorem~\ref{th:fixed} and
+Corollary~\ref{cor:above}) and the border rank bounds
+(Theorems~\ref{th:border-half} and~\ref{th:border}) in Lean~4.
+The Lean sources, a
+\href{https://github.com/izulin/thinmatmul/blob/main/formalization/lean/PROOF-MAP.md}{guide to the proofs}
+and \href{https://github.com/izulin/thinmatmul/tree/main/formalization}{instructions for checking them}
+are available at \url{https://github.com/izulin/thinmatmul}.
 
 \section*{AI disclosure}
 \addcontentsline{toc}{section}{AI disclosure}
