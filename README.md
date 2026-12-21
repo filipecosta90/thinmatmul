@@ -74,7 +74,7 @@ of [Appendix F](main.pdf#page=33). The [theorem guide](formalization/lean/PROOF-
 compares these with the polynomial proof in Section 3.
 
 To build both Lean projects and run the [axiom and dependency checks](formalization/audit/README.md),
-install elan and use Bash 4 or later. From the repository root, run
+install elan and use Bash 3.2 or later. From the repository root, run
 
 ```sh
 ./formalization/verify.sh

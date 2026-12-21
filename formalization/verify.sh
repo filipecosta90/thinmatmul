@@ -29,14 +29,18 @@ if [[ -d "$project/lean-real/.lake/packages/mathlib" ]]; then
     mkdir -p .lake
     ln -s "$project/lean-real/.lake/packages" .lake/packages
 fi
-mapfile -t imports < <(awk '/^import Mathlib\./ {print $2}' ./*.lean | sort -u)
-for dep in "${imports[@]}"; do
+# Collect imports in "$@" for Bash 3.2, which lacks mapfile.
+set --
+while IFS= read -r module; do
+    set -- "$@" "$module"
+done < <(awk '/^import Mathlib\./ {print $2}' ./*.lean | sort -u)
+for dep in "$@"; do
     if [[ ! -f ".lake/packages/mathlib/.lake/build/lib/lean/${dep//.//}.olean" ]]; then
         if [[ "${THIN_LOCAL_ONLY:-0}" == 1 ]]; then
             echo "Local Mathlib cache missing for $dep" >&2
             exit 1
         fi
-        lake exe cache get "${imports[@]}"
+        lake exe cache get "$@"
         break
     fi
 done

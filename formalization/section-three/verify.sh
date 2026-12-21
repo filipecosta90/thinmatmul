@@ -13,8 +13,12 @@ case "${1:-}" in
   "")
     # The continuous occupation proof uses interval integration and Fubini.
     # Those modules need not be dependencies of the two base projects.
-    mapfile -t imports < <(awk '/^import Mathlib\./ {print $2}' "$here"/*.lean | sort -u)
-    lake build Paper "${imports[@]}"
+    # Collect imports in "$@" for Bash 3.2, which lacks mapfile.
+    set --
+    while IFS= read -r module; do
+      set -- "$@" "$module"
+    done < <(awk '/^import Mathlib\./ {print $2}' "$here"/*.lean | sort -u)
+    lake build Paper "$@"
     LEAN_PATH=$(lake env printenv LEAN_PATH)
     ;;
   *) echo "Usage: $0 [--compiled]" >&2; exit 2 ;;

@@ -18,7 +18,7 @@ side by side.
 
 ## Checking the proofs
 
-To check the formalization, install elan and use Bash 4 or later.
+To check the formalization, install elan and use Bash 3.2 or later.
 Both projects pin Lean 4.35.0-rc2. From this directory, run
 
 ```sh
