@@ -32,6 +32,13 @@ asymptotic cost of one vector. [Section 3](main.pdf#page=6) shows how to
 keep the number of distinct blocks small enough for the total work to
 stay quadratic.
 
+**Floating-point evaluation.** The operation counts assume exact arithmetic.
+In [Example 2.1](main.pdf#page=5), multiply the identity $I_2$ by the two
+columns $(1,1)^\top$ and $(1,2^{24})^\top$. The first block row has $A=1$
+and $B=0$. In IEEE 754 binary32 with round-to-nearest, ties-to-even,
+the shared product $1\cdot(1+2^{24})$ rounds to $2^{24}$. Subtracting
+the correction $2^{24}$ then gives $0$ instead of $1$ in the top-left entry.
+
 ## What changes at the threshold?
 
 At $\sqrt N$ columns the paper gives $N^{2+o(1)}$ field operations and
